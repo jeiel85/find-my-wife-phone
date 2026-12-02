@@ -6,14 +6,18 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
+import android.os.Vibrator
 import android.os.VibratorManager
 import android.os.Build
 import android.util.Log
+import androidx.annotation.RequiresApi
 import androidx.core.app.ServiceCompat
 import io.github.jeiel85.findmywifephone.R
 import io.github.jeiel85.findmywifephone.core.Hub
@@ -39,6 +43,8 @@ class RingService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private var peerId = ""
     private var player: MediaPlayer? = null
+    /** The system alarm sound, used only when our own sound cannot be played. */
+    private var fallbackTone: Ringtone? = null
     private var maxVolume = 0
     private var ticks = 0
     private var flash: Flash? = null
@@ -153,22 +159,8 @@ class RingService : Service() {
         _ui.value = ui.copy(ringing = true, secondsLeft = if (ui.test) TEST_SEC else settings.ringSeconds)
         maxVolume = SoundState.raise(this)
         SoundState.setAlarmVolume(this, (maxVolume * 0.6f).toInt().coerceAtLeast(1))
-        try {
-            player = MediaPlayer().apply {
-                setAudioAttributes(AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build())
-                val afd = resources.openRawResourceFd(R.raw.findme)
-                setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                afd.close()
-                isLooping = true
-                prepare()
-                start()
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "playback failed", e)
-        }
+        player = playOwnSound()
+        if (player == null && !playFallbackTone()) return soundFailed()
         if (settings.ringVibrate) vibrate()
         if (settings.ringFlash) flash = Flash(this).also { it.start() }
         if (!ui.test) {
@@ -197,14 +189,91 @@ class RingService : Service() {
         main.postDelayed(::ringTick, 1000)
     }
 
+    private val alarmAudio: AudioAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ALARM)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()
+
+    /** Our own looping sound; null when it cannot be played. Errors during playback switch to [playFallbackTone]. */
+    private fun playOwnSound(): MediaPlayer? {
+        val mp = MediaPlayer()
+        return try {
+            mp.setAudioAttributes(alarmAudio)
+            resources.openRawResourceFd(R.raw.findme).use { afd -> mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length) }
+            mp.isLooping = true
+            mp.setOnErrorListener { _, what, extra ->
+                Log.e(TAG, "playback error $what/$extra")
+                main.post(::onPlaybackError)
+                true
+            }
+            mp.prepare()
+            mp.start()
+            mp
+        } catch (e: Exception) {
+            Log.e(TAG, "playback failed", e)
+            mp.release()
+            null
+        }
+    }
+
+    /**
+     * The phone's own alarm (or ringtone/notification) sound on the alarm stream; false when none is set.
+     * A sound set to "없음" has no URI, and play() can still return without playing anything, so
+     * [checkFallbackPlaying] confirms it a moment later and ends the ring as an error if it is silent.
+     */
+    private fun playFallbackTone(): Boolean {
+        val tone = try {
+            val uri = listOf(RingtoneManager.TYPE_ALARM, RingtoneManager.TYPE_RINGTONE, RingtoneManager.TYPE_NOTIFICATION)
+                .firstNotNullOfOrNull { RingtoneManager.getActualDefaultRingtoneUri(this, it) }
+                ?: return false.also { Log.e(TAG, "no system sound to fall back to") }
+            RingtoneManager.getRingtone(this, uri)?.apply {
+                audioAttributes = alarmAudio
+                isLooping = true
+                play()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "fallback alarm sound failed", e)
+            null
+        }
+        fallbackTone = tone
+        if (tone == null) return false
+        Log.w(TAG, "ringing with the system sound instead of our own")
+        main.postDelayed(::checkFallbackPlaying, FALLBACK_CHECK_MS)
+        return true
+    }
+
+    private fun checkFallbackPlaying() {
+        val tone = fallbackTone ?: return
+        if (_ui.value?.ringing != true || player != null) return
+        if (!tone.isPlaying) soundFailed()
+    }
+
+    private fun onPlaybackError() {
+        if (_ui.value?.ringing != true) return
+        player?.runCatching { release() }
+        player = null
+        if (fallbackTone == null && !playFallbackTone()) soundFailed()
+    }
+
+    /** No sound at all: say so instead of reporting "울리는 중" for a silent phone. */
+    private fun soundFailed() {
+        Log.e(TAG, "no sound could be played; ending the ring")
+        Notifier.ringSoundFailed(this)
+        finish(RingState.ERROR)
+    }
+
+    /** VibratorManager exists from Android 12; on 10–11 merely referencing it throws NoClassDefFoundError. */
+    private fun vibrator(): Vibrator? =
+        if (Build.VERSION.SDK_INT >= 31) VibratorS.default(this) else getSystemService(Vibrator::class.java)
+
     private fun vibrate() {
-        val vm = getSystemService(VibratorManager::class.java) ?: return
+        val v = vibrator() ?: return
         val effect = VibrationEffect.createWaveform(longArrayOf(0, 600, 400), 0)
         if (Build.VERSION.SDK_INT >= 33) {
-            vm.defaultVibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+            v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
         } else {
             @Suppress("DEPRECATION")
-            vm.defaultVibrator.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+            v.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
         }
     }
 
@@ -213,7 +282,9 @@ class RingService : Service() {
         main.removeCallbacksAndMessages(null)
         player?.runCatching { stop(); release() }
         player = null
-        getSystemService(VibratorManager::class.java)?.defaultVibrator?.cancel()
+        fallbackTone?.runCatching { stop() }
+        fallbackTone = null
+        vibrator()?.cancel()
         flash?.stop()
         flash = null
         beacon?.stop()
@@ -235,10 +306,17 @@ class RingService : Service() {
         super.onDestroy()
     }
 
+    @RequiresApi(31)
+    private object VibratorS {
+        fun default(context: Context): Vibrator? = context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+    }
+
     companion object {
         private const val TAG = "RingService"
         const val COUNTDOWN_SEC = 10
         const val TEST_SEC = 5
+        /** How long the system sound gets to start (it may play through a remote player) before we call it silent. */
+        private const val FALLBACK_CHECK_MS = 1500L
         private const val TEST_REQ = "local-test"
         const val ACTION_START = "fmwp.ring.START"
         const val ACTION_TEST = "fmwp.ring.TEST"
