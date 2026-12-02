@@ -153,6 +153,12 @@ object Notifier {
         "${names.joinToString(", ") { "${it}님" }}에게 꺼지기 전 마지막 위치를 보냈어요. 설정 → 가족에게 알리기에서 끌 수 있어요.",
         MainActivity.SCREEN_HISTORY)
 
+    /** Neither our sound nor the phone's alarm sound would play, so the ring ended as an error (the requester is told too). */
+    fun ringSoundFailed(context: Context) = info(
+        context, ID_INFO_BASE + 12, "울리는 소리를 내지 못했어요",
+        "이 폰에서 알람 소리를 재생하지 못해 울리기를 멈췄어요. 설정 → 내 폰 울려 보기로 소리가 나는지 확인해 주세요.",
+        MainActivity.SCREEN_SETTINGS)
+
     /** The system installer needs one tap; [confirm] is its own screen. */
     fun updateReady(context: Context, version: String, confirm: Intent) = update(context, ID_INFO_BASE + 5,
         NotificationCompat.Builder(context, CH_INFO)
