@@ -216,11 +216,16 @@ class RingService : Service() {
         }
     }
 
-    /** The phone's alarm sound on the alarm stream; false when there is none or it will not play. */
+    /**
+     * The phone's own alarm (or ringtone/notification) sound on the alarm stream; false when none is set.
+     * A sound set to "없음" has no URI, and play() can still return without playing anything, so
+     * [checkFallbackPlaying] confirms it a moment later and ends the ring as an error if it is silent.
+     */
     private fun playFallbackTone(): Boolean {
         val tone = try {
-            val uri = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            val uri = listOf(RingtoneManager.TYPE_ALARM, RingtoneManager.TYPE_RINGTONE, RingtoneManager.TYPE_NOTIFICATION)
+                .firstNotNullOfOrNull { RingtoneManager.getActualDefaultRingtoneUri(this, it) }
+                ?: return false.also { Log.e(TAG, "no system sound to fall back to") }
             RingtoneManager.getRingtone(this, uri)?.apply {
                 audioAttributes = alarmAudio
                 isLooping = true
@@ -231,8 +236,16 @@ class RingService : Service() {
             null
         }
         fallbackTone = tone
-        if (tone != null) Log.w(TAG, "ringing with the system alarm sound instead of our own")
-        return tone != null
+        if (tone == null) return false
+        Log.w(TAG, "ringing with the system sound instead of our own")
+        main.postDelayed(::checkFallbackPlaying, FALLBACK_CHECK_MS)
+        return true
+    }
+
+    private fun checkFallbackPlaying() {
+        val tone = fallbackTone ?: return
+        if (_ui.value?.ringing != true || player != null) return
+        if (!tone.isPlaying) soundFailed()
     }
 
     private fun onPlaybackError() {
@@ -302,6 +315,8 @@ class RingService : Service() {
         private const val TAG = "RingService"
         const val COUNTDOWN_SEC = 10
         const val TEST_SEC = 5
+        /** How long the system sound gets to start (it may play through a remote player) before we call it silent. */
+        private const val FALLBACK_CHECK_MS = 1500L
         private const val TEST_REQ = "local-test"
         const val ACTION_START = "fmwp.ring.START"
         const val ACTION_TEST = "fmwp.ring.TEST"
