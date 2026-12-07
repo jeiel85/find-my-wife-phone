@@ -10,6 +10,7 @@ import io.github.jeiel85.findmywifephone.ui.NearbyDebug
 import io.github.jeiel85.findmywifephone.core.Hub
 import io.github.jeiel85.findmywifephone.core.LocateState
 import io.github.jeiel85.findmywifephone.core.Msg
+import io.github.jeiel85.findmywifephone.core.NudgeOut
 import io.github.jeiel85.findmywifephone.core.Outgoing
 import io.github.jeiel85.findmywifephone.core.PeerStatus
 import io.github.jeiel85.findmywifephone.core.RequestKind
@@ -33,7 +34,8 @@ import io.github.jeiel85.findmywifephone.ui.MainActivity
  * DEBUG BUILD ONLY. Puts the UI into a named state for design review and screenshots:
  *   adb shell am start -n io.github.jeiel85.findmywifephone/.DemoActivity --es state ringing
  * States: empty, idle, countdown, ringing, found, declined, snoozed, located,
- *         alert-countdown, alert-ringing, alert-locate, alert-ask, history
+ *         alert-countdown, alert-ringing, alert-locate, alert-ask, history,
+ *         nudge-sent, nudge-failed, nudge-old, nudge-in, nudge-burst
  * It never talks to the relay; the demo peer has a random key and a fake id.
  */
 class DemoActivity : Activity() {
@@ -46,6 +48,7 @@ class DemoActivity : Activity() {
         RingService.debugPreview(null)
         LocateService.debugPreview(null)
         Hub.debugShowOutgoing(PEER, null)
+        Hub.debugShowNudgeOut(PEER, null)
         Hub.debugHideRegistrationBanner()
         NearbyDebug.reading = if (state == "nearby") NearbyReading(Closeness.CLOSE, 0.72f, Trend.WARMER, heard = true) else null
 
@@ -71,6 +74,12 @@ class DemoActivity : Activity() {
                 Hub.store.putShared(PEER, SharedLocation(37.5512, 126.9882, 30f, now - 40 * 60_000, ShareNote.BATTERY, now - 5 * 60_000))
                 Hub.debugShowShareOut(PEER, ShareOut.Failed("network", ShareNote.ARRIVED))
             }
+            // v0.6.0 콕 찌르기: what the sender sees, and the receiver's notification (one, or a burst of three).
+            "nudge-sent" -> Hub.debugShowNudgeOut(PEER, NudgeOut.Sent(now))
+            "nudge-failed" -> Hub.debugShowNudgeOut(PEER, NudgeOut.Failed("network"))
+            "nudge-old" -> Hub.store.updatePeer(PEER) { it.copy(status = it.status?.copy(appVersion = 502)) }
+            "nudge-in" -> Hub.debugReceive(PEER, Msg.Nudge(Hub.store.peer(PEER)?.status))
+            "nudge-burst" -> repeat(3) { Hub.debugReceive(PEER, Msg.Nudge(Hub.store.peer(PEER)?.status)) }
             // v0.5.1: settings notes — Doze-late checks and a missed 5% notice.
             "battery-notes" -> {
                 Hub.store.updateSettings { it.copy(batteryWarn = true, batteryLocation = true) }

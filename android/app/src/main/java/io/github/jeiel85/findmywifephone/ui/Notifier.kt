@@ -6,6 +6,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.net.Uri
 import androidx.core.app.NotificationCompat
 import io.github.jeiel85.findmywifephone.R
 import io.github.jeiel85.findmywifephone.core.LocateState
@@ -20,8 +22,13 @@ object Notifier {
     const val CH_INFO = "info"         // paired, location shared, request refused…
     const val ID_RING = 1001
     const val ID_LOCATE = 1002
+    const val CH_NUDGE = "nudge"       // "콕 찌르기": short chime + buzz, follows ringer mode and DND
     private const val ID_INFO_BASE = 2000
+    private const val ID_NUDGE_BASE = 3000
     private const val GROUP_ALERT = "fmwp.alert"
+    private const val GROUP_NUDGE = "fmwp.nudge"
+    /** A nudge says "look now"; half an hour later it is only clutter. */
+    private const val NUDGE_TIMEOUT_MS = 30 * 60_000L
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -35,6 +42,46 @@ object Notifier {
         nm.createNotificationChannel(NotificationChannel(CH_INFO, "알림", NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = "연결 완료, 위치 공유 기록 같은 소식"
         })
+        // Unlike CH_ALERT this one does not bypass DND and plays on the notification stream, so the
+        // phone's ringer mode decides: chime + buzz, buzz only, or nothing (D-14). Sound and pattern
+        // are fixed once the channel exists; the owner can change them in the system settings.
+        nm.createNotificationChannel(NotificationChannel(CH_NUDGE, "콕 찌르기", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "가족이 콕 찌르면 짧은 진동과 띵동 소리로 알려요. 무음·진동 모드와 방해 금지 설정을 그대로 따라요."
+            setSound(Uri.parse("android.resource://${context.packageName}/${R.raw.nudge}"),
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            enableVibration(true)
+            vibrationPattern = NUDGE_VIBRATION
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        })
+    }
+
+    /** "톡톡": two short taps, enough to feel in a pocket without reading as a call. */
+    private val NUDGE_VIBRATION = longArrayOf(0, 90, 110, 90)
+
+    /** One notification per peer: a burst of nudges updates it ("3번 찔렀어요") instead of piling up. */
+    private fun nudgeId(peerId: String) = ID_NUDGE_BASE + (peerId.hashCode() and 0x3FF)
+
+    /** [alert] false: a nudge within NudgeBurst's gap only updates the text, without sound or buzz. */
+    fun nudge(context: Context, peerId: String, name: String, count: Int, alert: Boolean) {
+        val text = if (count > 1) "${count}번 찔렀어요 · 잠깐 폰 좀 봐 주세요" else "잠깐 폰 좀 봐 주세요"
+        update(context, nudgeId(peerId), NotificationCompat.Builder(context, CH_NUDGE)
+            .setSmallIcon(R.drawable.ic_stat)
+            .setContentTitle("${name}님이 콕 찔렀어요 👉")
+            .setContentText(text)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setSilent(!alert)
+            // Own group, like the alerts: a bundled child is shown silently and would lose the chime.
+            .setGroup(GROUP_NUDGE)
+            .setAutoCancel(true)
+            .setTimeoutAfter(NUDGE_TIMEOUT_MS)
+            .setContentIntent(openApp(context, peer = peerId))
+            .build())
+    }
+
+    fun cancelNudge(context: Context, peerId: String) {
+        runCatching { context.getSystemService(NotificationManager::class.java).cancel(nudgeId(peerId)) }
     }
 
     /** [peer]: open the home screen on that peer (its map card / status), whatever screen the app was left on. */
