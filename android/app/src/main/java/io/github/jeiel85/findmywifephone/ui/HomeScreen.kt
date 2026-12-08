@@ -283,6 +283,7 @@ private fun PeerPanel(peer: Peer, out: Outgoing?) {
             Modifier.weight(1f), enabled = !sharing) { shareSheet = true }
     }
     shareOutAll[peer.id]?.let { ShareOutCard(peer, it) }
+    NudgeRow(peer)
     if (shareSheet) ShareSheet(peer.name, onDismiss = { shareSheet = false }) { note ->
         shareSheet = false
         Hub.shareLocation(peer.id, note)

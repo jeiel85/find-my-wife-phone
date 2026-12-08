@@ -97,6 +97,13 @@ sealed class ShareOut {
     val busy get() = this is Locating || this is Sending
 }
 
+/** "콕 찌르기" as the sender's screen shows it. */
+sealed class NudgeOut {
+    data object Sending : NudgeOut()
+    data class Sent(val at: Long) : NudgeOut()
+    data class Failed(val code: String) : NudgeOut()
+}
+
 sealed class PairEvent {
     data class Paired(val peerName: String) : PairEvent()
     data class Failed(val code: String) : PairEvent()
@@ -113,6 +120,10 @@ object Hub {
     /** Older ring/locate requests are ignored: ringing minutes later would only confuse. */
     private const val MAX_REQUEST_AGE_MS = 120_000L
     private const val MAX_CLOCK_SKEW_MS = 120_000L
+    /** A nudge is "look now": one that arrives a minute late is dropped (its TTL is the same). */
+    private const val NUDGE_MAX_AGE_MS = 60_000L
+    /** The sender's button rests this long after a nudge went out. */
+    const val NUDGE_COOLDOWN_MS = 3_000L
 
     lateinit var context: Context; private set
     lateinit var store: Store; private set
@@ -130,6 +141,10 @@ object Hub {
 
     private val _shareOut = MutableStateFlow<Map<String, ShareOut>>(emptyMap())
     val shareOut: StateFlow<Map<String, ShareOut>> = _shareOut.asStateFlow()
+
+    private val _nudgeOut = MutableStateFlow<Map<String, NudgeOut>>(emptyMap())
+    val nudgeOut: StateFlow<Map<String, NudgeOut>> = _nudgeOut.asStateFlow()
+    private val nudgeBurst = NudgeBurst()
 
     private val _pairEvents = MutableSharedFlow<PairEvent>(extraBufferCapacity = 4)
     val pairEvents: SharedFlow<PairEvent> = _pairEvents.asSharedFlow()
@@ -325,6 +340,9 @@ object Hub {
         store.removePeer(peerId)
         _outgoing.update { it - peerId }
         _shareOut.update { it - peerId }
+        _nudgeOut.update { it - peerId }
+        nudgeBurst.forget(peerId)
+        Notifier.cancelNudge(context, peerId)
         history.add(HistoryEntry(Msg.newId(), System.currentTimeMillis(), peer.id, peer.name, Direction.OUT, Kind.UNPAIR, "unpaired"))
     }
 
@@ -349,6 +367,7 @@ object Hub {
         }
         _outgoing.value = emptyMap()
         _shareOut.value = emptyMap()
+        _nudgeOut.value = emptyMap()
         _registration.value = Registration.Removed
         // send() may have cleared the registration on a 401, so read it again.
         store.identity()?.let { finishRelayRemoval(it) } ?: RelayResult.Ok(JSONObject())
@@ -418,6 +437,27 @@ object Hub {
     }
 
     fun dismissShareOut(peerId: String) = _shareOut.update { it - peerId }
+
+    /**
+     * "콕 찌르기": a short buzz and chime on [peerId]'s phone. Fire and forget — the screen only
+     * says whether the relay took it. The UI rests the button for [NUDGE_COOLDOWN_MS] afterwards.
+     */
+    fun nudge(peerId: String) {
+        val peer = store.peer(peerId) ?: return
+        if (_nudgeOut.value[peerId] == NudgeOut.Sending) return
+        _nudgeOut.update { it + (peerId to NudgeOut.Sending) }
+        scope.launch {
+            val r = try {
+                send(peer, Msg.Nudge(myStatus()), ttlSec = (NUDGE_MAX_AGE_MS / 1000).toInt())
+            } catch (e: Exception) {
+                Log.w(TAG, "nudge failed", e)
+                RelayResult.Fail(0, "error")
+            }
+            _nudgeOut.update {
+                it + (peerId to if (r is RelayResult.Fail) NudgeOut.Failed(r.code) else NudgeOut.Sent(System.currentTimeMillis()))
+            }
+        }
+    }
 
     /**
      * BatteryWatch: this phone's battery just ran low. Tells every peer not in [done], so they can still
@@ -584,6 +624,21 @@ object Hub {
         _shareOut.update { if (s == null) it - peerId else it + (peerId to s) }
     }
 
+    /** Debug builds only (DemoActivity): shows a "콕 찌르기" result under the tiles. */
+    fun debugShowNudgeOut(peerId: String, n: NudgeOut?) {
+        if (!BuildConfig.DEBUG) return
+        _nudgeOut.update { if (n == null) it - peerId else it + (peerId to n) }
+    }
+
+    /**
+     * Debug builds only (DemoActivity): handles [msg] as if [peerId] had sent it, skipping the relay
+     * and the envelope (both covered by unit tests), to try a receiver path on one device.
+     */
+    fun debugReceive(peerId: String, msg: Msg) {
+        if (!BuildConfig.DEBUG) return
+        handle(store.peer(peerId) ?: return, msg, System.currentTimeMillis())
+    }
+
     /** Debug builds only: hides the "no push config" banner while taking design screenshots. */
     fun debugHideRegistrationBanner() {
         if (BuildConfig.DEBUG) _registration.value = Registration.Ready
@@ -685,9 +740,26 @@ object Hub {
                 store.removePeer(peer.id)
                 _outgoing.update { it - peer.id }
                 _shareOut.update { it - peer.id }
+                _nudgeOut.update { it - peer.id }
+                nudgeBurst.forget(peer.id)
+                Notifier.cancelNudge(context, peer.id)
                 history.add(HistoryEntry(msg.id, now, peer.id, peer.name, Direction.IN, Kind.UNPAIR, "unpaired"))
             }
+            is Msg.Nudge -> onNudge(peer, msg, now)
         }
+    }
+
+    /**
+     * Shown as a heads-up notification on its own channel (Notifier.CH_NUDGE), so the phone's
+     * ringer mode and Do Not Disturb decide whether it chimes or buzzes. While the owner is not
+     * accepting requests it is dropped. Nudges are not written to 기록: a burst of them must not
+     * push out the location records that the history exists for (DECISIONS.md D-14).
+     */
+    private fun onNudge(peer: Peer, msg: Msg.Nudge, now: Long) {
+        if (Clock.now() - msg.ts > NUDGE_MAX_AGE_MS) return
+        if (myStatus().snoozed(now)) return
+        val d = nudgeBurst.admit(peer.id, android.os.SystemClock.elapsedRealtime())
+        Notifier.nudge(context, peer.id, peer.name, d.count, alert = d.alert)
     }
 
     private fun onRingRequest(peer: Peer, msg: Msg.Ring, now: Long) {

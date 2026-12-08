@@ -121,6 +121,9 @@ const val BATTERY_LOW_PCT = 15
 /** ...and once more here, with its last location if the owner allows it (v0.5.0). */
 const val BATTERY_CRITICAL_PCT = 5
 
+/** The first versionCode that understands "nudge"; older phones drop it silently, so the button says so instead. */
+const val NUDGE_MIN_VERSION = 600
+
 /** One location fix carried inside another message. */
 data class Fix(val lat: Double, val lng: Double, val accuracyM: Float, val fixAt: Long)
 
@@ -155,6 +158,11 @@ sealed class Msg {
      */
     data class BatteryLow(override val status: PeerStatus, val fix: Fix? = null,
                           override val id: String = newId(), override val ts: Long = now()) : Msg()
+    /**
+     * "콕 찌르기": a short buzz and chime on the other phone to make its owner look, nothing more.
+     * It follows that phone's ringer mode and Do Not Disturb (unlike a ring). v0.6.0; older apps ignore it.
+     */
+    data class Nudge(override val status: PeerStatus? = null, override val id: String = newId(), override val ts: Long = now()) : Msg()
 
     fun toJson(): JSONObject {
         val o = JSONObject().put("v", 1).put("id", id).put("ts", ts)
@@ -175,6 +183,7 @@ sealed class Msg {
             is BatteryLow -> o.put("type", "battery-low").apply {
                 fix?.let { put("lat", it.lat).put("lng", it.lng).put("acc", it.accuracyM.toDouble()).put("fixAt", it.fixAt) }
             }
+            is Nudge -> o.put("type", "nudge")
         }
         return o
     }
@@ -222,6 +231,7 @@ sealed class Msg {
                         } else null
                         BatteryLow(it, fix, id, ts)
                     }
+                    "nudge" -> Nudge(st, id, ts)
                     else -> null
                 }
             }
