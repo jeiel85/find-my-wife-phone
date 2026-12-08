@@ -47,13 +47,27 @@ object Notifier {
         // are fixed once the channel exists; the owner can change them in the system settings.
         nm.createNotificationChannel(NotificationChannel(CH_NUDGE, "콕 찌르기", NotificationManager.IMPORTANCE_HIGH).apply {
             description = "가족이 콕 찌르면 짧은 진동과 띵동 소리로 알려요. 무음·진동 모드와 방해 금지 설정을 그대로 따라요."
-            setSound(Uri.parse("android.resource://${context.packageName}/${R.raw.nudge}"),
+            setSound(nudgeSound(context),
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
             enableVibration(true)
             vibrationPattern = NUDGE_VIBRATION
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         })
+    }
+
+    /**
+     * android.resource://<pkg>/raw/nudge — by name, not by number: the channel keeps this URI for good,
+     * and an update may renumber R.raw.nudge, which would leave the channel pointing at nothing or at
+     * another sound (NotificationChannel.setSound). Reading the name from R.raw.nudge keeps the
+     * resource referenced, so resource shrinking cannot drop it.
+     */
+    private fun nudgeSound(context: Context): Uri = context.resources.let { r ->
+        Uri.Builder().scheme(android.content.ContentResolver.SCHEME_ANDROID_RESOURCE)
+            .authority(context.packageName)
+            .appendPath(r.getResourceTypeName(R.raw.nudge))
+            .appendPath(r.getResourceEntryName(R.raw.nudge))
+            .build()
     }
 
     /** "톡톡": two short taps, enough to feel in a pocket without reading as a call. */
