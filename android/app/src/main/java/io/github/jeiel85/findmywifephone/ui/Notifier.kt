@@ -45,6 +45,10 @@ object Notifier {
         // Unlike CH_ALERT this one does not bypass DND and plays on the notification stream, so the
         // phone's ringer mode decides: chime + buzz, buzz only, or nothing (D-14). Sound and pattern
         // are fixed once the channel exists; the owner can change them in the system settings.
+        // To change the sound or pattern in an update, create the channel under a new ID (e.g.
+        // "nudge2"), point CH_NUDGE at it, and call nm.deleteNotificationChannel("nudge") here so the
+        // old one does not linger in the system settings. Editing setSound/vibrationPattern below
+        // without a new ID only affects fresh installs.
         nm.createNotificationChannel(NotificationChannel(CH_NUDGE, "콕 찌르기", NotificationManager.IMPORTANCE_HIGH).apply {
             description = "가족이 콕 찌르면 짧은 진동과 띵동 소리로 알려요. 무음·진동 모드와 방해 금지 설정을 그대로 따라요."
             setSound(nudgeSound(context),

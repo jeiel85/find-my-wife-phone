@@ -139,6 +139,11 @@ class Store(context: Context) {
     val clockBoot: Int get() = prefs.getInt("clockBoot", -1)
     fun setClockAnchor(base: Long, boot: Int) = prefs.edit().putLong("clockBase", base).putInt("clockBoot", boot).apply()
 
+    /** core/NudgeBurst's saved state, only if it was written in [boot] (its times are elapsedRealtime). */
+    fun nudgeBurst(boot: Int): String? =
+        if (boot >= 0 && prefs.getInt("nudgeBoot", -1) == boot) prefs.getString("nudgeBurst", null) else null
+    fun setNudgeBurst(state: String, boot: Int) = prefs.edit().putString("nudgeBurst", state).putInt("nudgeBoot", boot).apply()
+
     /** App version last told to the peers; a newer install announces itself once (Hub.init). */
     var announcedVersion: Int
         get() = prefs.getInt("announcedVer", 0)

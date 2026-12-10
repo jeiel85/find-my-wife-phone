@@ -63,7 +63,9 @@ internal fun NudgeRow(peer: Peer) {
         tooOld -> "${peer.name}님 폰을 포너디 ${versionName(NUDGE_MIN_VERSION)} 이상으로 업데이트하면 쓸 수 있어요" to P.c.amber
         snoozed -> "${peer.name}님은 지금 요청을 받지 않아요" to P.c.inkSoft
         out == NudgeOut.Sending -> "보내는 중…" to P.c.ink
-        resting -> "콕! ${peer.name}님 폰이 짧게 울려요" to P.c.sage
+        // Sent only means the relay took it; there is no receipt, and a phone that is off or offline
+        // for a minute never gets it (TTL = Hub.NUDGE_MAX_AGE_MS). Say so instead of promising a buzz.
+        resting -> "콕! 보냈어요 · ${peer.name}님 폰이 1분 안에 받으면 짧게 울려요" to P.c.sage
         out is NudgeOut.Failed -> "보내지 못했어요 · ${errorText(out.code)}" to P.c.danger
         else -> "짧은 진동과 띵동으로 ${peer.name}님을 불러요" to P.c.inkSoft
     }

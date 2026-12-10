@@ -54,4 +54,40 @@ class NudgeTest {
         b.forget("a")
         assertEquals(NudgeBurst.Decision(alert = true, count = 1), b.admit("a", 3_000))
     }
+
+    /** A push may wake a fresh process; the gap and the count must carry over within the boot. */
+    @Test fun stateSurvivesARestart() {
+        var saved: String? = null
+        val first = NudgeBurst(alertGapMs = 10_000, resetMs = 60_000, onChange = { saved = it })
+        assertTrue(first.admit("p", 100_000).alert)
+        val second = NudgeBurst(alertGapMs = 10_000, resetMs = 60_000, saved = saved, onChange = { saved = it })
+        assertEquals(NudgeBurst.Decision(alert = false, count = 2), second.admit("p", 104_000))
+        val third = NudgeBurst(alertGapMs = 10_000, resetMs = 60_000, saved = saved)
+        assertEquals(NudgeBurst.Decision(alert = true, count = 3), third.admit("p", 110_000))
+    }
+
+    @Test fun forgottenPeerIsNotRestored() {
+        var saved: String? = null
+        val b = NudgeBurst(onChange = { saved = it })
+        b.admit("p", 0)
+        b.forget("p")
+        assertTrue(NudgeBurst(saved = saved).admit("p", 1_000).alert)
+    }
+
+    @Test fun staleEntriesAreDroppedFromTheSavedState() {
+        var saved: String? = null
+        val b = NudgeBurst(alertGapMs = 10_000, resetMs = 60_000, onChange = { saved = it })
+        b.admit("old", 0)
+        b.admit("new", 60_000)
+        assertFalse(saved!!.contains("old"))
+        assertTrue(saved!!.contains("new"))
+    }
+
+    /** Garbage or a time from another boot must not block the buzz. */
+    @Test fun unreadableOrFutureStateStartsClean() {
+        assertTrue(NudgeBurst(saved = "not json").admit("p", 0).alert)
+        var saved: String? = null
+        NudgeBurst(onChange = { saved = it }).admit("p", 500_000)
+        assertEquals(NudgeBurst.Decision(alert = true, count = 1), NudgeBurst(saved = saved).admit("p", 1_000))
+    }
 }

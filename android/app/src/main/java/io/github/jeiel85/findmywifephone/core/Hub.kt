@@ -144,7 +144,8 @@ object Hub {
 
     private val _nudgeOut = MutableStateFlow<Map<String, NudgeOut>>(emptyMap())
     val nudgeOut: StateFlow<Map<String, NudgeOut>> = _nudgeOut.asStateFlow()
-    private val nudgeBurst = NudgeBurst()
+    /** Kept across process death (a push may start a fresh process), within one boot; set in [init]. */
+    private lateinit var nudgeBurst: NudgeBurst
 
     private val _pairEvents = MutableSharedFlow<PairEvent>(extraBufferCapacity = 4)
     val pairEvents: SharedFlow<PairEvent> = _pairEvents.asSharedFlow()
@@ -158,6 +159,7 @@ object Hub {
         // The monotonic anchor restarts at boot; an older one would be off by the time the phone was down.
         val boot = android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.BOOT_COUNT, -1)
         if (boot >= 0 && store.clockBoot == boot) store.clockBase?.let { Clock.anchor(it) }
+        nudgeBurst = NudgeBurst(saved = store.nudgeBurst(boot), onChange = { store.setNudgeBurst(it, boot) })
         relay.onServerDate = { date, sent, received ->
             Clock.estimate(date, sent, received)?.let { b ->
                 // Whole-second Date headers jitter by a second; only a real change is worth a write.
