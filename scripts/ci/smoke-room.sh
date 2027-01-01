@@ -60,8 +60,8 @@ grep -qE "그리지 못함|만들지 못함|FATAL" smoke/room.txt && fail "그�
 adbt 30 shell cmd media_session volume --stream 4 --set 2 > /dev/null
 before=$(alarm)
 show settings
-for _ in 1 2 3 4 5 6; do find_text "내 폰 울려 보기" 1 > /dev/null && break; adbt 30 shell input swipe 500 1700 500 700 400; sleep 1; done
-tap "내 폰 울려 보기"
+for _ in 1 2 3 4 5 6; do find_text "울려 보기" 1 > /dev/null && break; adbt 30 shell input swipe 500 1700 500 700 400; sleep 1; done
+tap "울려 보기"  # 줄 이름이 아니라 그 옆의 단추
 sleep 2
 during=$(alarm)
 shot ring-test
