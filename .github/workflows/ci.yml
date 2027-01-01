@@ -44,12 +44,23 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      # Robolectric fetches its Android jars while the tests run, outside Gradle's cache.
+      # Robolectric fetches its Android jar (sdk 34, robolectric.properties) while the tests run, without
+      # retries, and one dropped connection to Maven fails the build. Fetch it first, checked and cached.
       - uses: actions/cache@v4
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('android/app/build.gradle.kts') }}
           restore-keys: robolectric-
+      - name: Robolectric's Android jar
+        run: |
+          v=14-robolectric-10818077-i7; f=android-all-instrumented-$v.jar
+          d=~/.m2/repository/org/robolectric/android-all-instrumented/$v
+          [ -f "$d/$f" ] && exit 0
+          mkdir -p "$d" && cd "$d"
+          url=https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/$v/$f
+          curl -fsSL --retry 8 --retry-all-errors --retry-delay 10 -o "$f.part" "$url"
+          sum=$(curl -fsSL --retry 8 --retry-all-errors --retry-delay 10 "$url.sha512" | cut -c1-128)
+          echo "$sum  $f.part" | sha512sum -c - && mv "$f.part" "$f"
       - name: Unit tests and debug builds, both channels
         run: ./gradlew --console=plain testGithubDebugUnitTest testPlayDebugUnitTest assembleGithubDebug assemblePlayDebug
       - uses: actions/upload-artifact@v4
