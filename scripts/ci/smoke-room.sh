@@ -50,6 +50,7 @@ adbt 30 shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS 2> /dev/null
 # 여기서는 그래픽카드 없이 CPU로 그린다. 네 배 작은 화면으로 줄여야 에뮬레이터가 버틴다.
 adbt 30 shell wm size 540x1200
 adbt 30 shell wm density 210
+sleep 10  # 시스템 화면이 새 크기로 다시 뜰 때까지
 adbt 30 logcat -c
 
 for s in idle sent countdown ringing nearby found located alert-countdown alert-ringing alert-ask; do
@@ -61,7 +62,8 @@ done
 adbt 30 logcat -d -v brief -s Room:V AndroidRuntime:E | tee smoke/room.txt
 grep -q "home 첫 장면" smoke/room.txt || fail "거실이 그려지지 않음"
 grep -q "den 첫 장면" smoke/room.txt || fail "쿠션 밑이 그려지지 않음"
-grep -qE "그리지 못함|만들지 못함|FATAL" smoke/room.txt && fail "그리다 오류가 남"
+# 우리 앱의 오류만 본다. Android 12는 화면 크기를 바꿀 때 시스템 화면(systemui)이 혼자 죽었다 살아나기도 한다.
+grep -qE "그리지 못함|만들지 못함|Process: $PKG" smoke/room.txt && fail "그리다 오류가 남"
 
 # 소리를 내는 길은 진짜다(에뮬레이터는 -noaudio로 돈다).
 # 울림은 최대의 60%에서 시작해 커진다. 미리 낮춰 두어야 올린 것이 보이므로, 정말 낮아졌는지 보고 시작한다.
