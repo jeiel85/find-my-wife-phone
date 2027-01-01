@@ -92,6 +92,8 @@ abstract class Stage {
     protected var time = 0f
     protected var since = 99f
     private var busy = false
+    private var fresh = true
+    private var jump = false
     /** 물결과 깜빡임 없이 빛만 바꾼다(시스템에서 애니메이션을 끈 경우). */
     @Volatile var calm = false
 
@@ -106,6 +108,7 @@ abstract class Stage {
     }
 
     protected fun ease(from: Float, to: Float, rate: Float, dt: Float): Float {
+        if (jump) return to
         val next = from + (to - from) * (1 - exp(-dt * rate))
         if (abs(next - to) < 0.0008f) return to
         busy = true
@@ -116,7 +119,8 @@ abstract class Stage {
         for (i in 0..2) a[i] = ease(a[i], to[i] * k, rate, dt)
     }
 
-    protected fun begin(dt: Float) { time = (time + dt) % 3600f; since += dt; busy = false }
+    /** 첫 장면은 어둠에서 밝아 오지 않고 곧바로 지금 상태다: 먼저 떠 있던 정지 그림에서 끊김 없이 이어진다. */
+    protected fun begin(dt: Float) { time = (time + dt) % 3600f; since += dt; busy = false; jump = fresh; fresh = false }
 
     protected fun finish(dt: Float, alive: Boolean) {
         frame.wave.fill(0f)
@@ -188,7 +192,8 @@ class HomeStage : Stage() {
                 Beat.SENT -> ripple(0, 1.15f)
                 Beat.CONFIRM -> if (before == Beat.SENDING || before == null || before == Beat.IDLE) ripple(0, 1.15f)
                 Beat.RINGING -> if (before == Beat.SENDING || before == Beat.IDLE) ripple(0, 0.9f)
-                Beat.FOUND -> ripple(1, 0.7f, speed = 1.5f, reach = 3.4f)
+                // 처음부터 찾은 뒤였다면 등은 이미 켜져 있다.
+                Beat.FOUND -> if (before == null) since = 9f else ripple(1, 0.7f, speed = 1.5f, reach = 3.4f)
                 else -> Unit
             }
         }

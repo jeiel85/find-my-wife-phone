@@ -17,7 +17,11 @@ fail() {
   adbt 30 logcat -d -t 200 '*:E' || echo "logcat을 읽지 못함"
   exit 1
 }
-show() { adbt 60 shell am start -W -S -n "$DEMO" --es state "$1" > /dev/null || fail "$1 화면을 열지 못함"; }
+show() {
+  adbt 90 shell am start -W -S -n "$DEMO" --es state "$1" > /dev/null && return
+  echo "$1: 한 번 더"; adbt 60 wait-for-device
+  adbt 90 shell am start -W -S -n "$DEMO" --es state "$1" > /dev/null || fail "$1 화면을 열지 못함"
+}
 shot() { adbt 30 exec-out screencap -p > "smoke/$1.png"; }
 alarm() { adbt 30 shell cmd media_session volume --stream 4 --get | tr -d '\r' | sed -n 's/.*volume is \([0-9]*\).*/\1/p'; }
 
@@ -43,6 +47,9 @@ tap() {
 adbt 120 wait-for-device || fail "에뮬레이터에 닿지 않음"
 adbt 300 install --no-streaming -r "$APK" || fail "설치 실패"
 adbt 30 shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS 2> /dev/null
+# 여기서는 그래픽카드 없이 CPU로 그린다. 네 배 작은 화면으로 줄여야 에뮬레이터가 버틴다.
+adbt 30 shell wm size 540x1200
+adbt 30 shell wm density 210
 adbt 30 logcat -c
 
 for s in idle sent countdown ringing nearby found located alert-countdown alert-ringing alert-ask; do
@@ -60,7 +67,7 @@ grep -qE "그리지 못함|만들지 못함|FATAL" smoke/room.txt && fail "그�
 adbt 30 shell cmd media_session volume --stream 4 --set 2 > /dev/null
 before=$(alarm)
 show settings
-for _ in 1 2 3 4 5 6; do find_text "울려 보기" 1 > /dev/null && break; adbt 30 shell input swipe 500 1700 500 700 400; sleep 1; done
+for _ in 1 2 3 4 5 6; do find_text "울려 보기" 1 > /dev/null && break; adbt 30 shell input swipe 270 900 270 400 400; sleep 1; done
 tap "울려 보기"  # 줄 이름이 아니라 그 옆의 단추
 sleep 2
 during=$(alarm)

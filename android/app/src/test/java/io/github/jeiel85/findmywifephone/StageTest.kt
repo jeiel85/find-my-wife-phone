@@ -133,4 +133,16 @@ class StageTest {
             for (f in listOf(s.step(dt), d.step(dt))) assertTrue((f.light.flatMap { l -> l.toList() } + f.wave.toList() + f.tone.toList() + f.zoom + f.expose).all { v -> v.isFinite() && v >= 0f })
         }
     }
+
+    /** 방이 준비되면 정지 그림에서 이어진다. 어둠에서 시작하면 켤 때마다 화면이 한 번 꺼졌다 켜진다. */
+    @Test fun theFirstFrameIsAlreadyLit() {
+        for (b in Beat.entries) {
+            val first = HomeStage().apply { beat = b }.step(1 / 60f)
+            val settled = HomeStage().apply { settle(b) }.step(1 / 60f)
+            for (i in 0..1) assertEquals("$b 빛 $i", settled.light[i][0], first.light[i][0], 0.02f)
+            assertTrue("$b 벨이 보인다", first.light[2][0] > 0.2f)
+        }
+        val den = DenStage().apply { beat = DenBeat.RINGING }.step(1 / 60f)
+        assertTrue(den.light[2][0] > 2f && den.light[3][0] > 2f)
+    }
 }

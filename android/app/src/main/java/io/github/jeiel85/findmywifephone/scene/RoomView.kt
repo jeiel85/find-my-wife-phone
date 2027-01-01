@@ -132,7 +132,7 @@ internal class RoomView(
 
     override fun doFrame(nanos: Long) {
         if (!running || broken || surface == EGL14.EGL_NO_SURFACE) { asleep = true; return }
-        val dt = if (last == 0L) 1 / 60f else ((nanos - last) / 1e9f).coerceIn(0.001f, 0.1f)
+        val dt = if (last == 0L) 1 / 60f else ((nanos - last) / 1e9f).coerceIn(0.001f, 1f)
         // 120Hz 화면에서도 1초에 60장이면 충분하다.
         if (last != 0L && nanos - last < 12_000_000L) { Choreographer.getInstance().postFrameCallback(this); return }
         last = nanos
@@ -143,7 +143,10 @@ internal class RoomView(
     }
 
     private fun paint(dt: Float): Boolean {
-        val f = step(dt)
+        // 그리기가 느린 기기에서도 이야기는 제 속도로 흐른다: 긴 사이는 잘게 나눠 나아간다.
+        var left = dt
+        var f = step(minOf(left, 0.05f))
+        while (left > 0.05f) { left -= 0.05f; f = step(minOf(left, 0.05f)) }
         renderer.draw(w, h, f, hideNow())
         if (!EGL14.eglSwapBuffers(display, surface)) {
             val e = EGL14.eglGetError()
@@ -156,7 +159,8 @@ internal class RoomView(
             shown = true
             latch.done()
             Log.i(TAG, "$room 첫 장면 ${w}x$h")
-            post { onReady(); animate().alpha(1f).setDuration(220).start() }
+            // 정지 그림은 방이 다 나타난 뒤에 치운다. 먼저 치우면 그사이가 어두워진다.
+            post { animate().alpha(1f).setDuration(220).withEndAction(onReady).start() }
         }
         return f.moving
     }
@@ -164,7 +168,7 @@ internal class RoomView(
     private fun watch(dt: Float) {
         late += dt
         counted++
-        if (counted < 120) return
+        if (counted < 120 && (counted < 12 || late < 3f)) return
         val mean = late / counted
         late = 0f
         counted = 1
