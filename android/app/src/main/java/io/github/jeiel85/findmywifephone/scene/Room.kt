@@ -83,8 +83,9 @@ fun DenRoom(beat: DenBeat, seconds: Int, total: Int, modifier: Modifier = Modifi
     stage.seconds = seconds
     stage.progress = if (total > 0) 1 - seconds / total.toFloat() else 0f
     var ready by remember { mutableStateOf(false) }
-    var broken by remember { mutableStateOf(RoomDebug.fail && BuildConfig.DEBUG) }
     val context = LocalContext.current
+    // 방을 그려 본 적이 없는 폰에서는 울리는 중에 처음 시험하지 않는다(RoomLatch).
+    var broken by remember { mutableStateOf((RoomDebug.fail && BuildConfig.DEBUG) || !RoomLatch.proven(context)) }
     val id = if (beat == DenBeat.RINGING) R.drawable.den_ringing else R.drawable.den_call
     // 첫 프레임을 붙잡지 않도록 정지 그림도 뒤에서 읽는다.
     val still by produceState<ImageBitmap?>(null, id) {

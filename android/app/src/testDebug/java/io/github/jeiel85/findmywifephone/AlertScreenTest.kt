@@ -8,6 +8,8 @@ import androidx.compose.ui.test.click
 import android.content.Intent
 import android.media.AudioManager
 import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.text.TextLayoutResult
@@ -26,6 +28,7 @@ import io.github.jeiel85.findmywifephone.locate.LocateService
 import io.github.jeiel85.findmywifephone.ring.RingService
 import io.github.jeiel85.findmywifephone.scene.RoomDebug
 import io.github.jeiel85.findmywifephone.scene.RoomLatch
+import io.github.jeiel85.findmywifephone.scene.RoomView
 import io.github.jeiel85.findmywifephone.ui.AlertActivity
 import io.github.jeiel85.findmywifephone.ui.MainActivity
 import org.junit.After
@@ -182,6 +185,25 @@ class AlertScreenTest {
             tapBell()
             assertTrue(Hub.outgoing.value.values.any { it.reqId == before && it.ring == RingState.RINGING })
         }
+    }
+
+    /** 울리는 중에는 그리기를 처음 시험하지 않는다: 첫 화면에서 방을 무사히 그린 폰만 울림 화면에도 방을 그린다. */
+    @Test fun anUnprovenPhoneRingsOnTheStillPicture() {
+        fun rooms(v: View): Int = if (v is RoomView) 1 else (v as? ViewGroup)?.let { g -> (0 until g.childCount).sumOf { rooms(g.getChildAt(it)) } } ?: 0
+        compose.mainClock.autoAdvance = false
+        fun roomsInAlert(): Int {
+            var n = -1
+            ActivityScenario.launch<AlertActivity>(Bench.demo("alert-ringing")).use { s ->
+                compose.onNodeWithText("찾았어요").assertIsDisplayed()
+                s.onActivity { n = rooms(it.window.decorView) }
+            }
+            return n
+        }
+        assertFalse(RoomLatch.proven(Bench.app))
+        assertEquals("업데이트한 뒤 한 번도 열지 않은 폰", 0, roomsInAlert())
+        RoomLatch(Bench.app, "home").prove()
+        assertTrue(RoomLatch.proven(Bench.app))
+        assertEquals("첫 화면에서 그려 본 폰", 1, roomsInAlert())
     }
 
     /** 드라이버가 앱째로 죽었다면, 다음에는 그 방을 그리지 않는다. */

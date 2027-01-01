@@ -1,5 +1,7 @@
 package io.github.jeiel85.findmywifephone.scene
 
+import io.github.jeiel85.findmywifephone.BuildConfig
+import android.os.Build
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.SurfaceTexture
@@ -52,6 +54,7 @@ internal class RoomView(
     private var scale = 1f
     private var late = 0f
     private var counted = 0
+    private var drawn = 0
 
     init {
         isOpaque = false
@@ -162,6 +165,7 @@ internal class RoomView(
             // 정지 그림은 방이 다 나타난 뒤에 치운다. 먼저 치우면 그사이가 어두워진다.
             post { animate().alpha(1f).setDuration(220).withEndAction(onReady).start() }
         }
+        if (drawn < PROOF && ++drawn == PROOF) latch.prove()
         return f.moving
     }
 
@@ -203,12 +207,19 @@ internal class RoomView(
         display = EGL14.EGL_NO_DISPLAY
     }
 
-    private companion object { const val TAG = "Room" }
+    private companion object {
+        const val TAG = "Room"
+        /** 이만큼 무사히 그리면 이 폰이 방을 그릴 수 있다고 본다. */
+        const val PROOF = 20
+    }
 }
 
 /**
  * 그래픽 드라이버가 앱째로 죽는 것은 코드로 받을 수 없다. 그래서 방을 처음 그리기 직전에 적어 두고 첫 장면이 나오면 지운다.
  * 다시 켜졌는데 적힌 것이 남아 있으면 그때 죽은 것이므로, 한동안 그 방을 그리지 않고 정지 그림으로 대신한다.
+ *
+ * 울리는 중에는 그 한 번의 죽음도 안 된다(울림 서비스가 같은 앱 안에서 돈다). 그래서 울림 화면은 이 폰에서
+ * 이 판으로 방을 무사히 그린 적이 있을 때만([proven]) 방을 그린다. 시험은 앱을 열어 첫 화면을 볼 때 저절로 끝난다.
  */
 internal class RoomLatch(context: Context, private val room: String) {
     private val prefs = context.applicationContext.getSharedPreferences("room", Context.MODE_PRIVATE)
@@ -226,5 +237,14 @@ internal class RoomLatch(context: Context, private val room: String) {
 
     fun done() { if (mine) { mine = false; prefs.edit().remove(room).apply() } }
 
-    companion object { const val KEEP_MS = 7 * 86_400_000L }
+    /** 방을 무사히 그렸다. */
+    fun prove() = prefs.edit().putString(DRAWN, stamp).apply()
+
+    companion object {
+        const val KEEP_MS = 7 * 86_400_000L
+        private const val DRAWN = "drawn"
+        /** 앱이나 시스템(드라이버)이 바뀌면 다시 본다. */
+        private val stamp get() = "${BuildConfig.VERSION_CODE} ${Build.FINGERPRINT}"
+        fun proven(context: Context) = context.applicationContext.getSharedPreferences("room", Context.MODE_PRIVATE).getString(DRAWN, null) == stamp
+    }
 }
