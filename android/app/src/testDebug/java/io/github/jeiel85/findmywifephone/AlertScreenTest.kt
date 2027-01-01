@@ -8,7 +8,9 @@ import androidx.compose.ui.test.click
 import android.content.Intent
 import android.media.AudioManager
 import android.os.Looper
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -38,6 +40,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.shadows.ShadowMediaPlayer
@@ -120,6 +123,30 @@ class AlertScreenTest {
             compose.onNodeWithText("내 위치를 물어봐요").assertIsDisplayed()
             compose.onNodeWithText("허용").assertIsDisplayed()
             compose.onNodeWithText("거절").assertIsDisplayed()
+        }
+    }
+
+    /** 작은 폰, 화면 확대, 큰 글자, 카메라 구멍으로 두꺼워진 상태 표시줄: 누가 무엇을 하는지는 언제나 두 줄 다 읽힌다. */
+    @Test fun theHeadlineIsNeverCutOff() {
+        val said = mapOf("alert-countdown" to listOf("아빠님이", "폰을 찾고 있어요"), "alert-ringing" to listOf("여기 있어요", "아빠님이 찾고 있어요"),
+            "alert-ask" to listOf("아빠님이", "내 위치를 물어봐요"))
+        for ((w, h) in listOf(320 to 568, 360 to 640, 411 to 914)) for (font in listOf(1f, 1.5f)) for (bar in listOf(24, 48, 97)) {
+            RuntimeEnvironment.setQualifiers("w${w}dp-h${h}dp-port-xhdpi")
+            RuntimeEnvironment.setFontScale(font)
+            for ((state, texts) in said) ActivityScenario.launch<AlertActivity>(Bench.demo(state)).use { screen ->
+                screen.onActivity { Bench.statusBar(it, bar) }
+                compose.waitForIdle()
+                for (t in texts) {
+                    val at = "$t (${w}x$h, 글자 $font, 표시줄 $bar)"
+                    val n = compose.onNodeWithText(t, useUnmergedTree = true).fetchSemanticsNode()
+                    val out = mutableListOf<TextLayoutResult>()
+                    n.config[SemanticsActions.GetTextLayoutResult].action!!(out)
+                    assertFalse("$at: 글자가 잘림", out.single().hasVisualOverflow)
+                    val size = out.single().layoutInput.style.fontSize.value
+                    assertTrue("$at: 글자가 너무 작음 ${size}sp", size >= 12.9f)
+                    assertTrue("$at: 화면 밖으로 나감", n.boundsInRoot.height >= n.size.height - 1f)
+                }
+            }
         }
     }
 

@@ -21,8 +21,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.CompositionLocalProvider
@@ -111,11 +116,13 @@ private val Cream = Color(0xFFFFF1DC)
 private val Walnut = Color(0xFF3A1206)
 /** 그림에서 쿠션이 끝나고 방석이 시작되는 자리(cam_den). */
 private const val CUSHION = 0.155f
+/** 자리가 모자랄 때 글자가 내려갈 수 있는 쿠션의 마지막 끝. */
+private const val CUSHION_END = 0.17f
 private const val SEAT = 0.655f
 
 /**
  * 쿠션 밑. 위는 쿠션의 배에 적은 말, 가운데 틈으로 벨이 놓인 탁자가 보이고, 아래 방석 위에 누를 것이 하나 있다.
- * [title]과 [under]는 쿠션 자리를 넘지 않게 줄어들고, 아래쪽은 글자 크기를 그대로 따른다.
+ * [title]과 [under]는 쿠션 자리에 들어갈 만큼 줄어들 뿐 빠지지 않고, 아래쪽은 글자 크기를 그대로 따른다.
  */
 @Composable
 private fun Den(beat: DenBeat, seconds: Int, total: Int, title: String, under: String, line: Pair<Int, String>?, after: String?, main: Act?, other: Act? = null) {
@@ -127,6 +134,9 @@ private fun Den(beat: DenBeat, seconds: Int, total: Int, title: String, under: S
     val plain = Brush.verticalGradient(0f to cushion, 0.15f to cushion, 0.18f to gap, 0.60f to gap, 0.63f to seat, 1f to seat)
     val onCushion = if (ringing) Walnut else Cream
     val onSeat = if (ringing) Walnut else Cream
+    val big = MaterialTheme.typography.headlineLarge
+    val lines = if (ringing) big.copy(fontSize = 34.sp, lineHeight = 42.sp) to MaterialTheme.typography.titleMedium
+        else big.copy(fontSize = 27.sp, lineHeight = 34.sp).let { it to it }
     BoxWithConstraints(Modifier.fillMaxSize().background(plain)) {
         val full = maxHeight
         if (maxWidth > maxHeight) {
@@ -135,7 +145,7 @@ private fun Den(beat: DenBeat, seconds: Int, total: Int, title: String, under: S
                 DenRoom(beat, seconds, total, Modifier.width(full * 0.62f).fillMaxHeight())
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(20.dp),
                     verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Headline(title, under, ringing, onSeat, Dp.Unspecified)
+                    Headline(title, under, lines, onSeat)
                     Spacer(Modifier.height(16.dp))
                     Controls(line, after, main, other, onSeat, 88.dp)
                 }
@@ -143,8 +153,17 @@ private fun Den(beat: DenBeat, seconds: Int, total: Int, title: String, under: S
             return@BoxWithConstraints
         }
         DenRoom(beat, seconds, total, Modifier.fillMaxSize())
-        Box(Modifier.fillMaxWidth().height(full * CUSHION).statusBarsPadding().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-            Headline(title, under, ringing, onCushion, full * CUSHION)
+        // 쿠션 자리는 좁다. 큰 글자 설정은 1.15배까지만 따르고, 상태 표시줄이 두껍거나 화면이 작으면 들어갈 만큼 더 줄인다.
+        // 두 줄은 무슨 일이 있어도 다 보여야 한다: 그래도 모자라면 자리를 넘겨서라도 그린다.
+        val d = LocalDensity.current
+        val capped = Density(d.density, d.fontScale.coerceAtMost(1.15f))
+        val bar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val need = with(capped) { lines.first.lineHeight.toDp() + lines.second.lineHeight.toDp() }
+        val room = (full * (if (full * CUSHION - bar >= need) CUSHION else CUSHION_END) - bar).coerceAtLeast(0.dp)
+        Box(Modifier.fillMaxWidth().padding(top = bar).height(room).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+            CompositionLocalProvider(LocalDensity provides capped) {
+                Headline(title, under, lines, onCushion, (room / need).coerceIn(0.6f, 1f), Modifier.wrapContentHeight(unbounded = true))
+            }
         }
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = full * (1 - CUSHION)).verticalScroll(rememberScrollState())
@@ -155,16 +174,15 @@ private fun Den(beat: DenBeat, seconds: Int, total: Int, title: String, under: S
 }
 
 @Composable
-private fun Headline(title: String, under: String, ringing: Boolean, color: Color, room: Dp) {
-    val d = LocalDensity.current
-    // 쿠션 자리는 좁다. 큰 글자 설정은 1.15배까지만 따르고, 대신 같은 말을 아래 단추와 알림에서도 읽을 수 있다.
-    CompositionLocalProvider(LocalDensity provides if (room == Dp.Unspecified) d else Density(d.density, d.fontScale.coerceAtMost(1.15f))) {
-        Column(Modifier.semantics(mergeDescendants = true) { heading() }, horizontalAlignment = Alignment.CenterHorizontally) {
-            Shrink(title, MaterialTheme.typography.headlineLarge.copy(fontSize = if (ringing) 34.sp else 27.sp, lineHeight = if (ringing) 42.sp else 34.sp), color)
-            Shrink(under, if (ringing) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineLarge.copy(fontSize = 27.sp, lineHeight = 34.sp), color)
-        }
+private fun Headline(title: String, under: String, lines: Pair<TextStyle, TextStyle>, color: Color, k: Float = 1f, modifier: Modifier = Modifier) {
+    Column(modifier.semantics(mergeDescendants = true) { heading() }, horizontalAlignment = Alignment.CenterHorizontally) {
+        Shrink(title, lines.first.times(k), color)
+        Shrink(under, lines.second.times(k), color)
     }
 }
+
+/** 줄이되 13sp 아래로는 가지 않는다. */
+private fun TextStyle.times(k: Float) = k.coerceAtLeast(13f / fontSize.value).let { copy(fontSize = fontSize * it, lineHeight = lineHeight * it) }
 
 /** 한 줄에 들어갈 때까지 글자를 줄인다(이름이 길 때). */
 @Composable

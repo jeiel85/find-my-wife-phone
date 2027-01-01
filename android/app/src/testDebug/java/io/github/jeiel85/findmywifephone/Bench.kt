@@ -1,8 +1,13 @@
 package io.github.jeiel85.findmywifephone
 
+import android.app.Activity
 import android.app.Application
 import android.content.Intent
 import android.security.keystore.KeyGenParameterSpec
+import android.view.ViewGroup
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import io.github.jeiel85.findmywifephone.core.Hub
 import io.github.jeiel85.findmywifephone.core.PeerStatus
@@ -54,6 +59,13 @@ internal object Bench {
         extra.forEach { (k, v) -> if (v is Boolean) i.putExtra(k, v) else i.putExtra(k, v.toString()) }
         Robolectric.buildActivity(DemoActivity::class.java, i).create()
         return shadowOf(app).nextStartedActivity
+    }
+
+    /** PC의 화면에는 상태 표시줄이 없다. 기기가 알려 주는 것처럼 그 두께를 알려 준다. */
+    fun statusBar(activity: Activity, dp: Int) {
+        val px = (dp * activity.resources.displayMetrics.density).toInt()
+        val content = (activity.findViewById<ViewGroup>(android.R.id.content)).getChildAt(0)
+        ViewCompat.dispatchApplyWindowInsets(content, WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, px, 0, 0)).build())
     }
 }
 
