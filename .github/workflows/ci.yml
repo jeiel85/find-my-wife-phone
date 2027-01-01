@@ -104,6 +104,12 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          # No GPU here: the CPU draws everything. A quarter of the pixels from the start; changing the size
+          # of a running Android 12 takes its system UI down.
+          pre-emulator-launch-script: |
+            c=~/.android/avd/test.avd/config.ini; sed -i '/^hw\.lcd\.\(width\|height\|density\)/d; /^skin\./d' $c; printf 'hw.lcd.width=540\nhw.lcd.height=1200\nhw.lcd.density=210\n' >> $c; cat $c
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim
           script: bash scripts/ci/smoke-room.sh
       - if: always()

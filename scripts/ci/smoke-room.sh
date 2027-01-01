@@ -14,7 +14,8 @@ adbt() { local s=$1; shift; timeout "$s" adb "$@"; }
 fail() {
   echo "::error::$1"
   adbt 30 exec-out screencap -p > smoke/fail.png
-  adbt 30 logcat -d -t 200 '*:E' || echo "logcat을 읽지 못함"
+  echo "-- 죽은 것들(전체 기록은 smoke/logcat.txt)"
+  grep -aE "FATAL|Process: | F DEBUG|F/DEBUG|F/libc|WATCHDOG|Watchdog|lowmemorykiller|has died" smoke/logcat.txt | tail -n 60
   exit 1
 }
 show() {
@@ -45,13 +46,13 @@ tap() {
 }
 
 adbt 120 wait-for-device || fail "에뮬레이터에 닿지 않음"
+# 시스템이 통째로 다시 뜨면 그 전의 기록이 사라지므로 처음부터 받아 적는다.
+timeout 900 adb logcat -v threadtime > smoke/logcat.txt 2>&1 &
+trap 'kill %1 2> /dev/null' EXIT
 adbt 300 install --no-streaming -r "$APK" || fail "설치 실패"
 adbt 30 shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS 2> /dev/null
-# 여기서는 그래픽카드 없이 CPU로 그린다. 네 배 작은 화면으로 줄여야 에뮬레이터가 버틴다.
-adbt 30 shell wm size 540x1200
-adbt 30 shell wm density 210
-sleep 10  # 시스템 화면이 새 크기로 다시 뜰 때까지
-adbt 30 logcat -c
+# 손가락 자리를 이 크기로 적어 두었다(ci.yml이 처음부터 이 크기로 켠다).
+adbt 30 shell wm size | tee /dev/stderr | grep -q 540x1200 || fail "점검 준비 실패: 화면이 540x1200이 아님"
 
 for s in idle sent countdown ringing nearby found located alert-countdown alert-ringing alert-ask; do
   show "$s"
@@ -62,7 +63,7 @@ done
 adbt 30 logcat -d -v brief -s Room:V AndroidRuntime:E | tee smoke/room.txt
 grep -q "home 첫 장면" smoke/room.txt || fail "거실이 그려지지 않음"
 grep -q "den 첫 장면" smoke/room.txt || fail "쿠션 밑이 그려지지 않음"
-# 우리 앱의 오류만 본다. Android 12는 화면 크기를 바꿀 때 시스템 화면(systemui)이 혼자 죽었다 살아나기도 한다.
+# 우리 앱의 오류만 본다. 시스템 화면(systemui)이 혼자 죽었다 살아난 것은 앱의 일이 아니다.
 grep -qE "그리지 못함|만들지 못함|Process: $PKG" smoke/room.txt && fail "그리다 오류가 남"
 
 # 소리를 내는 길은 진짜다(에뮬레이터는 -noaudio로 돈다).
