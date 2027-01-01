@@ -7,9 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="../assets/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Jua&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0B0F19">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
   /* One page, three states: trying to open the app → install guide → other platforms. */
@@ -18,15 +16,12 @@
   body[data-state="install"] .pair [data-show~="install"],
   body[data-state="other"] .pair [data-show~="other"],
   body[data-state="invalid"] .pair [data-show~="invalid"] { display: block; }
-  .pair-box { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; margin-top: 24px; text-align: left; }
-  .pair-box h2 { font-size: 1.35rem; }
-  .pair-box p { color: var(--ink-soft); margin: 8px 0 0; }
   .install-steps { list-style: none; counter-reset: s; padding: 0; margin: 18px 0 0; display: grid; gap: 14px; }
   .install-steps li { counter-increment: s; position: relative; padding-left: 44px; color: var(--ink-soft); }
   .install-steps li b { color: var(--ink); }
   .install-steps li::before {
     content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%;
-    display: grid; place-items: center; background: var(--sofa); color: #fff; font: 400 1rem var(--display);
+    display: grid; place-items: center; background: var(--accent); color: #2A1008; font: 800 1rem/1 var(--sans);
   }
   .install-steps .btn { margin-top: 10px; }
   .dots::after { content: ""; animation: dots 1.2s steps(4) infinite; }
@@ -36,16 +31,16 @@
 </head>
 <body data-state="opening">
 <main class="pair">
-  <img src="../assets/icon-192.png" alt="" width="72" height="72" style="border-radius:18px">
-  <h1 id="title" style="font-size:2rem;margin-top:16px">포너디 연결</h1>
-  <p class="section-lede" id="lede" style="margin:12px auto 0">가족 폰과 연결하는 링크예요.</p>
+  <div class="pair-bell" aria-hidden="true"></div>
+  <h1 id="title">포너디 연결</h1>
+  <p class="lede" id="lede">가족 폰과 연결하는 링크예요.</p>
 
   <!-- 1. Trying to hand the link to the installed app -->
   <section class="pair-box" data-show="opening">
     <h2><span class="dots">포너디 앱을 여는 중</span></h2>
     <p>앱이 열리면 연결이 바로 이어져요. 열리지 않으면 아래 버튼을 눌러 주세요.</p>
     <a class="btn" data-open href="#">앱에서 열기</a>
-    <p style="margin-top:14px"><a href="#" id="toInstall">앱이 아직 없어요 →</a></p>
+    <p style="margin-top:14px"><a href="#" id="toInstall">앱이 아직 없어요</a></p>
   </section>
 
   <!-- 2. App not installed: how to get it, then continue with the same link -->

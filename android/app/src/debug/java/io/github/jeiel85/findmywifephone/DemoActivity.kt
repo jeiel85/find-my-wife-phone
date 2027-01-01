@@ -23,20 +23,25 @@ import io.github.jeiel85.findmywifephone.data.HistoryEntry
 import io.github.jeiel85.findmywifephone.data.Kind
 import io.github.jeiel85.findmywifephone.data.Peer
 import io.github.jeiel85.findmywifephone.data.SharedLocation
+import io.github.jeiel85.findmywifephone.data.ThemeMode
 import io.github.jeiel85.findmywifephone.locate.LocateService
 import io.github.jeiel85.findmywifephone.locate.LocateUi
 import io.github.jeiel85.findmywifephone.ring.RingService
 import io.github.jeiel85.findmywifephone.ring.RingUi
+import io.github.jeiel85.findmywifephone.scene.RoomDebug
 import io.github.jeiel85.findmywifephone.ui.AlertActivity
 import io.github.jeiel85.findmywifephone.ui.MainActivity
 
 /**
  * DEBUG BUILD ONLY. Puts the UI into a named state for design review and screenshots:
- *   adb shell am start -n io.github.jeiel85.findmywifephone/.DemoActivity --es state ringing
- * States: empty, idle, countdown, ringing, found, declined, snoozed, located,
- *         alert-countdown, alert-ringing, alert-locate, alert-ask, history,
+ *   adb shell am start -n com.jeiel85.ponerdi.debug/io.github.jeiel85.findmywifephone.DemoActivity --es state ringing
+ * States: hello, empty, idle, family, sending, sent, countdown, ringing, nearby, stopping, stop-failed, found,
+ *         declined, timeout, no-answer, unsent, snoozed, locating, located,
+ *         alert-countdown, alert-ringing, alert-test, alert-locate, alert-ask, alert-locating,
+ *         history, pair, settings, battery-notes, shared-old,
  *         nudge-sent, nudge-failed, nudge-old, nudge-in, nudge-burst
- * It never talks to the relay; the demo peer has a random key and a fake id.
+ * `--ez noscene true` draws everything without the baked room, as on a phone that cannot run the shader.
+ * `--es theme light|dark` picks the wall. It never talks to the relay; the demo peers have random keys and fake ids.
  */
 class DemoActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,7 +49,11 @@ class DemoActivity : Activity() {
         Hub.init(this)
         val state = intent.getStringExtra("state") ?: "idle"
         val now = System.currentTimeMillis()
-        Hub.store.updateSettings { it.copy(myName = it.myName.ifBlank { "남편" }, onboarded = true) }
+        RoomDebug.fail = intent.getBooleanExtra("noscene", false)
+        val theme = when (intent.getStringExtra("theme")) { "light" -> ThemeMode.LIGHT; "dark" -> ThemeMode.DARK; else -> null }
+        Hub.store.updateSettings {
+            it.copy(myName = if (state == "hello") "" else it.myName.ifBlank { "지우" }, onboarded = state != "hello", theme = theme ?: it.theme)
+        }
         RingService.debugPreview(null)
         LocateService.debugPreview(null)
         Hub.debugShowOutgoing(PEER, null)
@@ -55,13 +64,28 @@ class DemoActivity : Activity() {
         if (state == "empty") {
             Hub.store.removePeer(PEER)
         } else {
-            Hub.store.upsertPeer(Peer(PEER, "아내", "Galaxy S23", Crypto.randomBytes(32), now - 86_400_000L * 3,
+            Hub.store.upsertPeer(Peer(PEER, "엄마", "Galaxy S23", Crypto.randomBytes(32), now - 86_400_000L * 3,
                 // Same app version as ours, or the home card shows the "old version" warning in every capture.
                 PeerStatus(snoozeUntil = if (state == "snoozed") now + 3 * 3_600_000L else 0, battery = 64,
                     appVersion = BuildConfig.VERSION_CODE), now - 3 * 60_000))
         }
+        if (state == "family") {
+            listOf("아빠" to 88, "하늘이" to 41).forEachIndexed { i, (name, battery) ->
+                Hub.store.upsertPeer(Peer("${PEER}_$i", name, "Galaxy A35", Crypto.randomBytes(32), now - 86_400_000L,
+                    PeerStatus(battery = battery, appVersion = BuildConfig.VERSION_CODE), now - 12 * 60_000))
+            }
+        } else repeat(2) { Hub.store.removePeer("${PEER}_$it") }
         fun ring(s: RingState?) = Hub.debugShowOutgoing(PEER, Outgoing(RequestKind.RING, "demo", now, sent = true, ring = s))
+        fun locate(s: LocateState?) = Hub.debugShowOutgoing(PEER, Outgoing(RequestKind.LOCATE, "demo-l", now, sent = true, locate = s))
         when (state) {
+            "sending" -> Hub.debugShowOutgoing(PEER, Outgoing(RequestKind.RING, "demo", now))
+            "sent" -> ring(null)
+            "unsent" -> Hub.debugShowOutgoing(PEER, Outgoing(RequestKind.RING, "demo", now, sendError = "network"))
+            "no-answer" -> Hub.debugShowOutgoing(PEER, Outgoing(RequestKind.RING, "demo", now, sent = true, noResponse = true))
+            "stopping" -> Hub.debugShowOutgoing(PEER, Outgoing(RequestKind.RING, "demo", now, sent = true, ring = RingState.RINGING, stopping = true))
+            "stop-failed" -> Hub.debugShowOutgoing(PEER, Outgoing(RequestKind.RING, "demo", now, sent = true, ring = RingState.RINGING, stopError = "network"))
+            "timeout" -> ring(RingState.TIMEOUT)
+            "locating" -> locate(LocateState.LOCATING)
             "countdown" -> ring(RingState.COUNTDOWN)
             "ringing", "nearby" -> ring(RingState.RINGING)
             "found" -> ring(RingState.FOUND)
@@ -92,10 +116,12 @@ class DemoActivity : Activity() {
             Hub.debugShowShareOut(PEER, null)
         }
         val alert = when (state) {
-            "alert-countdown" -> { RingService.debugPreview(RingUi("demo", "남편", ringing = false, secondsLeft = 7)); true }
-            "alert-ringing" -> { RingService.debugPreview(RingUi("demo", "남편", ringing = true, secondsLeft = 94)); true }
-            "alert-locate" -> { LocateService.debugPreview(LocateUi("demo", "남편", ask = false, locating = false, secondsLeft = 6)); true }
-            "alert-ask" -> { LocateService.debugPreview(LocateUi("demo", "남편", ask = true, locating = false, secondsLeft = 48)); true }
+            "alert-countdown" -> { RingService.debugPreview(RingUi("demo", "아빠", ringing = false, secondsLeft = 7)); true }
+            "alert-ringing" -> { RingService.debugPreview(RingUi("demo", "아빠", ringing = true, secondsLeft = 94)); true }
+            "alert-test" -> { RingService.debugPreview(RingUi("demo", "", ringing = true, secondsLeft = 9, test = true)); true }
+            "alert-locating" -> { LocateService.debugPreview(LocateUi("demo", "아빠", ask = false, locating = true, secondsLeft = 0)); true }
+            "alert-locate" -> { LocateService.debugPreview(LocateUi("demo", "아빠", ask = false, locating = false, secondsLeft = 6)); true }
+            "alert-ask" -> { LocateService.debugPreview(LocateUi("demo", "아빠", ask = true, locating = false, secondsLeft = 48)); true }
             else -> false
         }
         val target = if (alert) AlertActivity::class.java else MainActivity::class.java
@@ -104,18 +130,20 @@ class DemoActivity : Activity() {
                 // Show the demo peer even when real pairings (e.g. an E2E run's fake phone) come first.
                 if (state != "empty") putExtra(MainActivity.EXTRA_PEER, PEER)
                 if (state == "history") putExtra(MainActivity.EXTRA_SCREEN, MainActivity.SCREEN_HISTORY)
-                if (state == "battery-notes") putExtra(MainActivity.EXTRA_SCREEN, MainActivity.SCREEN_SETTINGS)
+                if (state == "pair") putExtra(MainActivity.EXTRA_SCREEN, MainActivity.SCREEN_PAIR)
+                if (state !in setOf("history", "pair", "settings", "battery-notes")) putExtra(MainActivity.EXTRA_SCREEN, MainActivity.SCREEN_HOME)
+                if (state == "battery-notes" || state == "settings") putExtra(MainActivity.EXTRA_SCREEN, MainActivity.SCREEN_SETTINGS)
             })
         finish()
     }
 
     private fun seedHistory(now: Long) {
         val h = Hub.history
-        h.add(HistoryEntry("d1", now - 5 * 60_000, PEER, "아내", Direction.OUT, Kind.RING, "found"))
-        h.add(HistoryEntry("d2", now - 2 * 3_600_000, PEER, "아내", Direction.IN, Kind.LOCATE, "shared", 37.5512, 126.9882))
-        h.add(HistoryEntry("d3", now - 5 * 3_600_000, PEER, "아내", Direction.IN, Kind.RING, "declined"))
-        h.add(HistoryEntry("d4", now - 26 * 3_600_000, PEER, "아내", Direction.OUT, Kind.LOCATE, "snoozed"))
-        h.add(HistoryEntry("d5", now - 3 * 86_400_000L, PEER, "아내", Direction.IN, Kind.PAIR, "paired"))
+        h.add(HistoryEntry("d1", now - 5 * 60_000, PEER, "엄마", Direction.OUT, Kind.RING, "found"))
+        h.add(HistoryEntry("d2", now - 2 * 3_600_000, PEER, "엄마", Direction.IN, Kind.LOCATE, "shared", 37.5512, 126.9882))
+        h.add(HistoryEntry("d3", now - 5 * 3_600_000, PEER, "엄마", Direction.IN, Kind.RING, "declined"))
+        h.add(HistoryEntry("d4", now - 26 * 3_600_000, PEER, "엄마", Direction.OUT, Kind.LOCATE, "snoozed"))
+        h.add(HistoryEntry("d5", now - 3 * 86_400_000L, PEER, "엄마", Direction.IN, Kind.PAIR, "paired"))
     }
 
     private companion object { const val PEER = "demo_peer_aaaaaaaaaaaa" }

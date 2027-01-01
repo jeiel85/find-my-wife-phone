@@ -2,9 +2,8 @@ package io.github.jeiel85.findmywifephone.ui
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,23 +11,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.LinkOff
-import androidx.compose.material.icons.rounded.BatteryAlert
-import androidx.compose.material.icons.rounded.LocationOn
-import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,16 +30,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.jeiel85.findmywifephone.R
 import io.github.jeiel85.findmywifephone.core.Hub
 import io.github.jeiel85.findmywifephone.data.Direction
 import io.github.jeiel85.findmywifephone.data.HistoryEntry
 import io.github.jeiel85.findmywifephone.data.Kind
 
+/** 누가 언제 무엇을 했는지. 줄마다 그때의 방을 작게 걸어 둔다. */
 @Composable
 fun HistoryScreen(onBack: () -> Unit) {
     val entries by Hub.history.entries.collectAsStateWithLifecycle()
@@ -59,62 +51,51 @@ fun HistoryScreen(onBack: () -> Unit) {
         2 -> entries.filter { it.direction == Direction.OUT }
         else -> entries
     }
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "뒤로", tint = P.c.ink) }
-                Text("기록", style = MaterialTheme.typography.headlineSmall, color = P.c.ink)
+    Wall {
+        LazyColumn(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp)) {
+            item {
+                ScreenTitle("기록", onBack)
+                Words("누가 내 폰을 울리거나 위치를 확인했는지 모두 여기 남아요. 받은 요청 기록은 지울 수 없어요.",
+                    style = MaterialTheme.typography.bodyMedium, color = P.c.inkSoft, modifier = Modifier.padding(top = 2.dp))
+                Choices(listOf(0 to "전체", 1 to "받은 요청", 2 to "보낸 요청"), filter, Modifier.padding(top = 10.dp, bottom = 12.dp)) { filter = it }
             }
-            Card(Modifier.fillMaxWidth().padding(top = 8.dp), padding = 16.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Shield, null, tint = P.c.sage)
-                    Spacer(Modifier.width(12.dp))
-                    Text("누가 내 폰을 울리거나 위치를 확인했는지 모두 여기 남아요. 받은 요청 기록은 지울 수 없어요.",
-                        style = MaterialTheme.typography.bodyMedium, color = P.c.ink)
-                }
-            }
-            Row(Modifier.padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("전체", "받은 요청", "보낸 요청").forEachIndexed { i, t ->
-                    Chip(t, if (filter == i) P.c.coral else P.c.inkSoft) { filter = i }
-                }
-            }
+            if (shown.isEmpty()) item { CenterNote("아직 기록이 없어요", "폰을 울리거나 위치를 확인하면 여기에 남아요.") }
+            items(shown, key = { it.reqId + it.direction }) { HistoryRow(it) }
+            item { Spacer(Modifier.navigationBarsPadding().height(32.dp)) }
         }
-        if (shown.isEmpty()) item { CenterNote("아직 기록이 없어요", "폰을 울리거나 위치를 확인하면 여기에 남아요.") }
-        items(shown, key = { it.reqId + it.direction }) { HistoryRow(it) }
-        item { Spacer(Modifier.height(32.dp)) }
     }
 }
 
 @Composable
 private fun HistoryRow(e: HistoryEntry) {
     val context = LocalContext.current
-    val (icon, tint) = when (e.kind) {
-        Kind.RING -> Icons.Rounded.NotificationsActive to P.c.coral
-        Kind.LOCATE -> Icons.Rounded.LocationOn to P.c.indigo
-        Kind.PAIR -> Icons.Rounded.Link to P.c.sage
-        Kind.UNPAIR -> Icons.Rounded.LinkOff to P.c.inkSoft
-        Kind.SHARE -> Icons.Rounded.MyLocation to P.c.sage
-        Kind.BATTERY -> Icons.Rounded.BatteryAlert to P.c.danger
-    }
     Row(
-        Modifier.fillMaxWidth()
-            .then(if (e.lat != null && e.lng != null) Modifier.clickable {
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            .then(if (e.lat != null && e.lng != null) Modifier.clickable(onClickLabel = "지도에서 보기") {
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:${e.lat},${e.lng}?q=${e.lat},${e.lng}"))) }
             } else Modifier)
-            .padding(vertical = 10.dp),
+            .padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(42.dp).clip(CircleShape).background(tint.copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
+        Box(Modifier.size(58.dp).clip(RoundedCornerShape(15.dp))) {
+            Image(painterResource(roomOf(e)), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(15.dp))
         Column(Modifier.weight(1f)) {
             Text(headline(e), style = MaterialTheme.typography.titleMedium, color = P.c.ink)
-            Text("${clockTime(e.at)} · ${outcomeText(e)}", fontSize = 13.sp, color = outcomeColor(e))
+            Text(outcomeText(e), style = MaterialTheme.typography.labelMedium, color = outcomeColor(e), modifier = Modifier.padding(top = 1.dp))
+            Text(clockTime(e.at), style = MaterialTheme.typography.bodySmall, color = P.c.inkSoft)
         }
-        Text(if (e.direction == Direction.IN) "받음" else "보냄", fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-            color = P.c.inkSoft)
     }
+}
+
+/** 그 일이 끝났을 때의 방: 찾았으면 등이 켜져 있고, 답이 없었으면 어둡다. */
+private fun roomOf(e: HistoryEntry): Int = when {
+    e.outcome == "found" || e.outcome == "paired" -> R.drawable.past_found
+    e.outcome == "shared" || e.outcome == "asking" -> R.drawable.past_located
+    e.outcome in setOf("ringing", "timeout", "stopped") -> R.drawable.past_rang
+    e.outcome == "snoozed" -> R.drawable.past_snoozed
+    else -> R.drawable.past_quiet
 }
 
 private fun headline(e: HistoryEntry): String = when (e.kind) {
@@ -157,8 +138,8 @@ private fun outcomeText(e: HistoryEntry): String = when {
 
 @Composable
 private fun outcomeColor(e: HistoryEntry): Color = when (e.outcome) {
-    "found", "shared", "paired" -> P.c.sage
-    "declined", "no_response", "error", "unavailable" -> P.c.danger
-    "snoozed" -> P.c.amber
-    else -> if (e.outcome.startsWith("failed:")) P.c.danger else P.c.inkSoft
+    "found", "shared", "paired" -> P.c.good
+    "declined", "no_response", "error", "unavailable" -> P.c.bad
+    "snoozed" -> P.c.warn
+    else -> if (e.outcome.startsWith("failed:")) P.c.bad else P.c.inkSoft
 }

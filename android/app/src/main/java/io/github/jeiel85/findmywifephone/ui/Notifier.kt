@@ -16,6 +16,8 @@ import io.github.jeiel85.findmywifephone.locate.LocateService
 import io.github.jeiel85.findmywifephone.locate.LocateUi
 import io.github.jeiel85.findmywifephone.ring.RingService
 import io.github.jeiel85.findmywifephone.ring.RingUi
+import io.github.jeiel85.findmywifephone.ui.AlertActivity
+import io.github.jeiel85.findmywifephone.ui.MainActivity
 
 object Notifier {
     const val CH_ALERT = "alert"       // ring / location request in progress (full-screen)
@@ -85,7 +87,7 @@ object Notifier {
         val text = if (count > 1) "${count}번 찔렀어요 · 잠깐 폰 좀 봐 주세요" else "잠깐 폰 좀 봐 주세요"
         update(context, nudgeId(peerId), NotificationCompat.Builder(context, CH_NUDGE)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("${name}님이 콕 찔렀어요 👉")
+            .setContentTitle("${name}님이 콕 찔렀어요")
             .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -151,9 +153,9 @@ object Notifier {
         .build()
 
     fun ringing(context: Context, ui: RingUi): Notification = alertBuilder(context)
-        .setContentTitle(if (ui.test) "울림 테스트 🔔" else "여기 있어요! 🔔")
+        .setContentTitle(if (ui.test) "내 폰 울려 보기" else "여기 있어요")
         .setContentText(if (ui.test) "${RingService.TEST_SEC}초 동안 실제와 똑같이 울려요" else "${ui.peerName}님의 요청으로 울리는 중이에요")
-        .setColor(0xFFFF6B5B.toInt())
+        .setColor(0xFFBF4526.toInt())
         .setColorized(true)
         .addAction(0, "찾았어요", service(context, RingService.intent(context, RingService.ACTION_FOUND), 12))
         .build()

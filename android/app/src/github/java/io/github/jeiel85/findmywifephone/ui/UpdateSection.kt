@@ -3,11 +3,11 @@ package io.github.jeiel85.findmywifephone.ui
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings as AndroidSettings
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,16 +16,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jeiel85.findmywifephone.BuildConfig
 import io.github.jeiel85.findmywifephone.core.Hub
+import io.github.jeiel85.findmywifephone.data.Settings
 import io.github.jeiel85.findmywifephone.update.UpdateState
 import io.github.jeiel85.findmywifephone.update.UpdateWorker
 import io.github.jeiel85.findmywifephone.update.Updater
-import io.github.jeiel85.findmywifephone.data.Settings
 import kotlinx.coroutines.launch
 
 /** GitHub build: the app updates itself from GitHub Releases (DECISIONS.md D-7). */
@@ -45,7 +43,7 @@ internal fun UpdateSection(settings: Settings) {
         return
     }
     ToggleRow("자동 업데이트", "하루 두 번 새 버전을 확인하고 설치해요. 울리는 중에는 기다려요.",
-        Icons.Rounded.SystemUpdate, P.c.sage, autoUpdate) { on ->
+        Icons.Rounded.SystemUpdate, P.c.good, autoUpdate) { on ->
         Hub.store.updateSettings { it.copy(autoUpdate = on) }
         UpdateWorker.schedule(context, on)
     }
@@ -60,7 +58,7 @@ internal fun UpdateSection(settings: Settings) {
         is UpdateState.Failed -> s.reason to "현재 ${BuildConfig.VERSION_NAME} · 다시 시도해 주세요"
     }
     val busy = state is UpdateState.Checking || state is UpdateState.Downloading || state is UpdateState.Installing
-    ListRow(title, sub, Icons.Rounded.InstallMobile, if (state is UpdateState.Failed) P.c.danger else P.c.indigo) {
+    ListRow(title, sub, Icons.Rounded.InstallMobile, if (state is UpdateState.Failed) P.c.bad else P.c.cool) {
         when (val s = state) {
             is UpdateState.Available -> SmallButton("설치") { scope.launch { Updater.run(context, userInitiated = true) } }
             is UpdateState.NeedsConfirm -> SmallButton("설치") {
@@ -77,15 +75,15 @@ internal fun UpdateSection(settings: Settings) {
     }
     if (notes.isNotBlank()) {
         Text(notes.take(600), style = MaterialTheme.typography.bodyMedium, color = P.c.inkSoft,
-            modifier = Modifier.padding(start = 58.dp, end = 8.dp, bottom = 10.dp))
+            modifier = Modifier.padding(start = 40.dp, bottom = 10.dp))
     }
     if (!canInstall) {
         ListRow("업데이트 설치 허용", "처음 한 번, 이 앱이 새 버전을 설치할 수 있게 해 주세요",
-            Icons.Rounded.Security, P.c.amber, onClick = {
+            Icons.Rounded.Security, P.c.warn, onClick = {
                 context.startActivity(Intent(AndroidSettings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:${context.packageName}")))
             }) {
-            Text("설정", color = P.c.coral, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text("설정", color = P.c.accent, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 12.dp))
         }
     }
 }

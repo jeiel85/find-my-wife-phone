@@ -1,39 +1,36 @@
 <div align="center">
 
-<img src="docs/assets/icon-512.png" width="112" alt="포너디 아이콘">
+<img src="docs/assets/icon-512.png" width="112" alt="포너디 아이콘: 산호색 천 위의 놋쇠 벨과 켜진 폰">
 
-# 포너디 · Find My Wife Phone
+# 포너디
 
-**“폰 어디?” — 소파 밑에 있어도, 버튼 한 번이면 울려요.**<br>
-무음·방해 금지여도 크게 울리고, 찾으면 소리 설정이 원래대로 돌아가는 가족용 Android 앱.
+벨을 누르면 가족 폰이 울리는 Android 앱입니다.<br>
+무음이어도 울리고, 찾으면 소리 설정은 원래대로 돌아갑니다.
 
-[![Release](https://img.shields.io/github/v/release/jeiel85/find-my-wife-phone?color=FF6B5B&label=APK)](https://github.com/jeiel85/find-my-wife-phone/releases/latest)
-![Android 10+](https://img.shields.io/badge/Android-10%2B-3340A8)
-![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-1F2235)
-![E2E](https://img.shields.io/badge/종단%20암호화-P--256%20%2B%20AES--GCM-23936B)
+[![Release](https://img.shields.io/github/v/release/jeiel85/find-my-wife-phone?color=BF4526&label=APK)](https://github.com/jeiel85/find-my-wife-phone/releases/latest)
+![Android 10+](https://img.shields.io/badge/Android-10%2B-232F6E)
+![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-3A1C0C)
+![E2E](https://img.shields.io/badge/종단%20암호화-P--256%20%2B%20AES--GCM-9E6B1E)
 [![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey)](LICENSE)
 
-[랜딩 페이지](https://jeiel85.github.io/find-my-wife-phone/) · [APK 받기](https://github.com/jeiel85/find-my-wife-phone/releases/latest/download/find-my-wife-phone.apk) · [프로토콜](design/PROTOCOL.md) · [설계 결정](DECISIONS.md)
+[소개 페이지](https://jeiel85.github.io/find-my-wife-phone/) · [APK 받기](https://github.com/jeiel85/find-my-wife-phone/releases/latest/download/find-my-wife-phone.apk) · [프로토콜](design/PROTOCOL.md) · [설계 결정](DECISIONS.md)
 
 </div>
 
----
+![같은 거실의 네 순간: 벨을 누름, 상대 폰이 받음, 울림, 찾음](design/hero-states.jpg)
 
-“여보, 내 폰 어디 있는지 알아?” 하고 물을 때 바로 답할 수 있도록 만든 앱입니다. 두 폰을 QR로 한 번 연결해 두면,
-같은 Wi-Fi든 밖이든 인터넷만 되면 서로의 폰을 울리거나 위치를 확인할 수 있습니다.
+“여보, 내 폰 어디 있는지 알아?” 하고 물을 때 바로 답하려고 만들었습니다. 이름은 “폰 어디?”를 줄인 말입니다.
+두 폰을 QR로 한 번 연결해 두면, 인터넷이 되는 곳 어디서든 서로의 폰을 울리거나 위치를 확인할 수 있습니다.
+
+첫 화면의 거실은 실제 상태를 보여 줍니다. 요청이 나가면 벨에서 소리가 퍼지고, 상대 폰이 답하면 쿠션 밑이 밝아지고,
+상대가 ‘찾았어요’를 누르면 불이 켜집니다. 찾아지는 폰에서는 쿠션 밑에서 내다본 같은 거실이 보입니다.
 
 <table>
 <tr>
-<td align="center"><img src="docs/assets/screens/home.webp" width="200" alt="홈: 울리기 버튼"><br><sub>찾는 폰 · 버튼 하나</sub></td>
-<td align="center"><img src="docs/assets/screens/ringing.webp" width="200" alt="단계별 진행 상황"><br><sub>단계별 진행 상황</sub></td>
-<td align="center"><img src="docs/assets/screens/countdown.webp" width="200" alt="10초 거절 창"><br><sub>찾아지는 폰 · 10초 거절 창</sub></td>
-<td align="center"><img src="docs/assets/screens/found-me.webp" width="200" alt="여기 있어요"><br><sub>여기 있어요!</sub></td>
-</tr>
-<tr>
-<td align="center"><img src="docs/assets/screens/map.webp" width="200" alt="위치 지도"><br><sub>위치는 한 번만, 지도로</sub></td>
-<td align="center"><img src="docs/assets/screens/history.webp" width="200" alt="기록"><br><sub>지울 수 없는 기록</sub></td>
-<td align="center"><img src="docs/assets/screens/empty.webp" width="200" alt="처음 화면"><br><sub>처음 화면</sub></td>
-<td></td>
+<td align="center"><img src="docs/assets/screens/home.webp" width="190" alt="벨이 있는 첫 화면"><br><sub>첫 화면</sub></td>
+<td align="center"><img src="docs/assets/screens/ringing.webp" width="190" alt="울리는 중과 거리 눈금"><br><sub>울리는 중</sub></td>
+<td align="center"><img src="docs/assets/screens/countdown.webp" width="190" alt="거절하기 단추가 있는 10초"><br><sub>받는 쪽의 10초</sub></td>
+<td align="center"><img src="docs/assets/screens/found-me.webp" width="190" alt="찾았어요 단추가 있는 울림 화면"><br><sub>울리는 폰</sub></td>
 </tr>
 </table>
 
@@ -41,20 +38,19 @@
 
 | | |
 |---|---|
-| 🔔 **울리기** | 알람 소리로 울려서 무음·진동 모드를 뚫습니다. 방해 금지 접근을 허용하면 방해 금지 중에도 울립니다. 볼륨은 부드럽게 시작해 최대로 커지고, 최대 2분 뒤 저절로 멈춥니다. |
-| ↩️ **원래대로** | ‘찾았어요’를 누르면 볼륨과 방해 금지 상태가 울리기 전 그대로 돌아갑니다. 울리는 도중 앱이 죽거나 재부팅돼도 다음 실행 때 복원합니다. |
-| ✋ **10초 거절 창** | 요청이 오면 잠금 화면 위에 “○○님이 폰을 찾고 있어요”가 10초 동안 뜨고, 그사이 거절할 수 있습니다. |
-| 🌙 **요청 받지 않기** | 30분 · 1시간 · 3시간 · 내일 아침 8시까지 · 직접 끌 때까지. 상대 화면에도 “받지 않는 중”이 보입니다. |
-| 📍 **위치 보기** | 받는 사람이 정책을 고릅니다: 알리고 10초 뒤 보내기(기본) / 내가 허용할 때만 / 보내지 않기. 보낼 때마다 알림이 뜹니다. |
-| 🧾 **지울 수 없는 기록** | 누가 언제 내 폰을 울리고 위치를 확인했는지 모두 남고, 받은 요청 기록은 지울 수 없습니다. |
-| 📶 **가까이 찾기** | 울리는 동안 블루투스 신호로 “바로 옆이에요 · 이 근처예요 · 조금 멀어요”와 가까워지는지 멀어지는지 보여 줍니다. 미터 숫자 대신 어림 구간이에요. |
-| 📨 **내 위치 보내기** | “지금 여기 있어요 · 잘 도착했어요 · 지금 출발해요”를 고르면 지금 위치를 한 번 보내요. 받은 쪽은 지도 카드와 알림으로 봐요. |
-| 🪫 **배터리 부족 알림** | 배터리가 15%, 5% 아래로 떨어지면 가족에게 알리고, 꺼지기 전 마지막 위치도 함께 보내요(위치 응답이 ‘알리고 10초 뒤 보내기’일 때만, 보낼 때마다 알림). 설정에서 끌 수 있어요. |
-| 👉 **콕 찌르기** | 찾는 게 아니라 “잠깐 폰 좀 봐” 할 때. 짧은 진동과 띵동 한 번으로 알려요. 울리기와 달리 상대의 무음·진동 모드와 방해 금지를 그대로 따르고, 연달아 눌러도 소리는 10초에 한 번만 나요. |
-| ⚡ **바로 울리기** | 앱 아이콘을 길게 누르거나, 홈 화면에 추가한 ‘○○ 폰 울리기’ 아이콘, 빠른 설정 타일로 앱을 열지 않고 바로 울려요. |
-| ⚙️ **설정 한곳에** | 받지 않기·위치 정책, 울리는 시간(1·2·5분)·진동·플래시, 내 폰 울려 보기(5초), 권한 점검, 테마, 업데이트를 한 화면에서. |
-| ⬆️ **자동 업데이트** | 하루 두 번 GitHub 릴리스를 확인하고, 해시와 서명 키가 맞는 새 버전만 설치합니다. 처음 한 번은 설치 허용을 눌러야 해요. |
-| 🔒 **종단 암호화** | 중계 서버와 Google(FCM)은 메시지 내용을 볼 수 없습니다. 키는 QR 안의 일회용 비밀값으로만 만들어집니다. |
+| **울리기** | 첫 화면의 벨을 누르면 상대 폰이 알람 소리로 울립니다. 무음과 진동 모드에서도 들리고, 방해 금지 접근을 허용하면 방해 금지 중에도 울립니다. |
+| **찾으면 원래대로** | ‘찾았어요’를 누르면 볼륨과 방해 금지가 울리기 전으로 돌아갑니다. 도중에 앱이 꺼지거나 재부팅돼도 다음 실행 때 되돌립니다. |
+| **10초 거절 창** | 울리기 전 10초 동안 누가 찾는지 잠금 화면 위에 뜨고, 그사이 거절할 수 있습니다. |
+| **요청 받지 않기** | 30분, 1시간, 3시간, 내일 아침 8시까지, 직접 끌 때까지. 상대 화면에도 받지 않는 중이라고 보입니다. |
+| **위치 보기** | 받는 사람이 방법을 고릅니다: 알리고 10초 뒤 보내기(기본), 내가 허용할 때만, 보내지 않기. 보낼 때마다 알림이 뜹니다. |
+| **지울 수 없는 기록** | 누가 언제 내 폰을 울리고 위치를 확인했는지 남고, 받은 요청 기록은 지울 수 없습니다. |
+| **가까이 찾기** | 울리는 동안 블루투스 신호로 얼마나 가까운지, 가까워지는지 멀어지는지 보여 줍니다. 미터가 아닌 어림 구간입니다. |
+| **내 위치 보내기** | ‘지금 여기 있어요’, ‘잘 도착했어요’, ‘지금 출발해요’ 중 하나와 지금 위치를 한 번 보냅니다. |
+| **배터리 부족 알림** | 배터리가 15%, 5% 아래로 떨어지면 가족에게 알리고 마지막 위치도 함께 보냅니다(위치 응답이 ‘알리고 10초 뒤 보내기’일 때만). 설정에서 끌 수 있습니다. |
+| **콕 찌르기** | 찾는 것이 아니라 잠깐 폰을 봐 달라고 할 때 씁니다. 상대의 무음·진동 모드와 방해 금지를 그대로 따르고, 소리는 10초에 한 번만 납니다. |
+| **바로 울리기** | 홈 화면의 벨 위젯, 바로가기 아이콘, 빠른 설정 타일, 앱 아이콘 길게 누르기로 바로 울립니다. |
+| **자동 업데이트** | 하루 두 번 GitHub 릴리스를 확인하고, 해시와 서명 키가 맞는 새 버전만 설치합니다. 처음 한 번은 설치 허용을 눌러야 합니다. |
+| **종단 암호화** | 중계 서버와 Google(FCM)은 메시지 내용을 볼 수 없습니다. 키는 QR 안의 일회용 비밀값으로만 만들어집니다. |
 
 ## 어떻게 동작하나요
 
@@ -71,7 +67,7 @@ sequenceDiagram
     W->>W: 복호화 → 10초 카운트다운 (거절 가능)
     W-->>H: ring-state: countdown → ringing
     W->>W: 알람 스트림으로 울림, 찾았어요 → 소리 설정 복원
-    W-->>H: ring-state: found 🎉
+    W-->>H: ring-state: found
 ```
 
 폰은 잠들어 있어 직접 접속을 받을 수 없습니다. 그래서 같은 개발자의 PC용 앱처럼 LAN·Tailscale로 직접 붙는 대신,
@@ -83,6 +79,7 @@ android/   Android 앱 (Kotlin · Jetpack Compose · FCM · Play services locati
 relay/     중계 Worker (Cloudflare Workers · D1) + 테스트
 docs/      랜딩 페이지와 QR 페어링 안내 페이지 (GitHub Pages)
 design/    프로토콜 문서, 아이콘·알림음 생성 스크립트
+tools/     거실 장면을 굽고 떠 보는 도구(room), 글꼴 만들기(font)
 ```
 
 ## 설치
@@ -147,18 +144,21 @@ cd android && ./gradlew testGithubDebugUnitTest assembleGithubDebug -Papp.relayU
 - 처음 설정: [design/FIREBASE_SETUP.md](design/FIREBASE_SETUP.md) → `scripts/finish-firebase.sh`
 - 릴리스 전 실기기 체크리스트: [design/VERIFY.md](design/VERIFY.md) → `scripts/release.sh <버전>`
 - 디버그 빌드에는 화면 검수용 `DemoActivity`가 있습니다(릴리스 빌드에는 포함되지 않음):
-  `adb shell am start -S -n com.jeiel85.ponerdi/io.github.jeiel85.findmywifephone.DemoActivity --es state ringing`
+  `adb shell am start -S -n com.jeiel85.ponerdi.debug/io.github.jeiel85.findmywifephone.DemoActivity --es state ringing`
+- 디버그 빌드는 `com.jeiel85.ponerdi.debug`로 따로 깔리고 푸시 없이 돕니다. 푸시까지 시험하려면 `-Papp.debugSuffix=`로 빌드합니다([D-16](DECISIONS.md)).
+- 화면을 PC에서 뜨기(폰이 필요 없음): `./gradlew :app:testGithubDebugUnitTest --tests '*ScreensTest*' -Pshots=idle,alert-ringing@tab` → `app/build/shots`
 - 에뮬레이터 시험 도구(사용법은 각 파일 첫머리):
   - `scripts/check-self-update.sh` — 릴리스 직후, 이전 GitHub 버전이 새 릴리스로 스스로 업데이트되는지 확인
   - `scripts/e2e-requester.py` — 로컬 중계(`wrangler dev --var TEST_OUTBOX:1`)와 가짜 폰(`relay/tools/fake-peer.mjs`)으로
     요청자 쪽 '울리기 → 그만 울리기' 흐름 확인
-  - `python store/make_store_assets.py --capture <폴더>` — 스토어 스크린샷 캡처부터 다시 만들기
 - 중계 감시: `.github/workflows/relay-health.yml`이 30분마다 `/v1/health`(D1·FCM 키 확인)를 부르고, 세 번 연속 실패하면
   실행이 실패해 GitHub가 메일로 알립니다. 저장소에 60일 동안 활동이 없으면 GitHub가 예약 실행을 끄니 Actions에서 다시 켜세요.
   개별 푸시 실패(`fcm send failed`/`threw`)와 오류는 Cloudflare 관찰 가능성 › 모니터(베타)의 이상 감지
   ‘포너디 중계 푸시 실패·오류’가 1분마다 Workers 로그의 warn·error 수를 보고, 5분에 2건 이상 튀면 메일로 알립니다.
   오류 내역은 Cloudflare 대시보드의 Workers 로그(observability)에서 봅니다.
-- 아이콘: `python design/make_icons.py [--from-codex [이미지]]` — Codex 생성 이미지를 모티프로 가져와 모든 크기를 다시 만듦
+- 거실 장면: `tools/room/build.py`(Blender 장면) → `render.py`(빛별로 굽기) → `pack.py`(앱 에셋) → `stills.py`(정지 그림). 장면의 값은 `scene/Stage.kt`에 있습니다.
+- 아이콘: `tools/room/icon.py`로 두 층을 굽고 `python design/make_icons.py [구운 폴더]`로 모든 크기를 만듭니다.
+- 스토어 그림과 이 문서의 화면: `store/make_store_assets.py` 첫머리의 순서대로.
 - Play 선언 정합: CI의 `scripts/check-declarations.py`가 권한·포그라운드 서비스·위치 안내 문구 변경을 잡습니다
   (바뀌면 [store/play-declarations.md](store/play-declarations.md)를 Play Console과 대조한 뒤 `--update`).
 
@@ -181,4 +181,4 @@ GitHub 릴리스 워크플로는 따로 없어(`release.sh`가 로컬에서 냄)
 
 ## 라이선스
 
-[MIT](LICENSE)
+[MIT](LICENSE). 글꼴 `ponerdi_sans`는 [Pretendard](https://github.com/orioncactus/pretendard)에서 쓸 글자만 남긴 것으로 [SIL OFL 1.1](android/app/src/main/assets/licenses/Pretendard-OFL.txt)을 따릅니다.

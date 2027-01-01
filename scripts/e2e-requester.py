@@ -5,7 +5,8 @@ receive FCM, so the relay runs locally with a test outbox for it (`wrangler dev 
 The app still gets real FCM pushes, so the local relay needs the Firebase service account.
 
     # 1. emulator OFF (this PC cannot build with it running), build a debug app aimed at the local relay:
-    cd android && ./gradlew assemblePlayDebug -Papp.relayUrl=http://10.0.2.2:8787
+    cd android && ./gradlew assemblePlayDebug -Papp.relayUrl=http://10.0.2.2:8787 -Papp.debugSuffix=
+    #    (an empty suffix keeps the real app id, which Firebase knows; DECISIONS.md D-16)
     # 2. boot fmwp-phone-api36 (tell other sessions that share it), then:
     python scripts/e2e-requester.py android/app/build/outputs/apk/play/debug/app-play-debug.apk
 

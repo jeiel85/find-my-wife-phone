@@ -24,7 +24,7 @@ internal fun UpdateSection(settings: Settings) {
     val state by SelfUpdate.state.collectAsStateWithLifecycle()
 
     ToggleRow("새 버전 알림", "하루 두 번 Play 스토어에 새 버전이 있는지 보고 알려 줘요",
-        Icons.Rounded.SystemUpdate, P.c.sage, settings.updateNotice) { on ->
+        Icons.Rounded.SystemUpdate, P.c.good, settings.updateNotice) { on ->
         Hub.store.updateSettings { it.copy(updateNotice = on) }
         StoreUpdateWorker.schedule(context, on)
     }
@@ -38,9 +38,9 @@ internal fun UpdateSection(settings: Settings) {
     val available = state is UpdateState.StoreUpdate
     ListRow(title, sub, Icons.Rounded.InstallMobile,
         when {
-            state is UpdateState.Failed -> P.c.danger
-            available -> P.c.coral
-            else -> P.c.indigo
+            state is UpdateState.Failed -> P.c.bad
+            available -> P.c.accent
+            else -> P.c.cool
         }) {
         if (available) SmallButton("업데이트") { SelfUpdate.openStore(context) }
         else SmallButton("확인", enabled = state != UpdateState.Checking) {
