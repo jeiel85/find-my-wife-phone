@@ -37,11 +37,11 @@ find_text() {
   done
   return 1
 }
+press() { adbt 30 shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); }  # 왼쪽 위 오른쪽 아래
 tap() {
   local at; at=$(find_text "$1" 12) || fail "'$1'이 화면에 없음"
   # shellcheck disable=SC2086
-  set -- $at
-  adbt 30 shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
+  press $at
 }
 
 adbt 120 wait-for-device || fail "에뮬레이터에 닿지 않음"
@@ -78,14 +78,21 @@ before=$(alarm)
 show settings
 for _ in 1 2 3 4 5 6; do find_text "울려 보기" 1 > /dev/null && break; adbt 30 shell input swipe 270 900 270 400 400; sleep 1; done
 tap "울려 보기"  # 줄 이름이 아니라 그 옆의 단추
-sleep 2
-during=$(alarm)
+# 울림은 5초다. 느린 에뮬레이터에서 놓치지 않게 오를 때까지 거듭 읽는다.
+during=$before
+for _ in $(seq 1 15); do during=$(alarm); [ "${during:-0}" -gt "$before" ] && break; sleep 0.3; done
 shot ring-test
 echo "알람 볼륨: 처음 $before, 울리는 중 $during"
-[ "${during:-0}" -gt "${before:-99}" ] || fail "울려 보기가 알람 볼륨을 올리지 않음"
-find_text "멈추기" 2 > /dev/null && tap "멈추기"
-sleep 6
-after=$(alarm)
+[ "${during:-0}" -gt "$before" ] || fail "울려 보기가 알람 볼륨을 올리지 않음"
+# 보이면 바로 누르고, 찾는 사이에 저절로 끝났으면 그대로 둔다. 어느 쪽이든 볼륨은 돌아와야 한다.
+if at=$(find_text "멈추기" 1); then
+  echo "멈추기를 누름"
+  # shellcheck disable=SC2086
+  press $at
+else
+  echo "저절로 끝남"
+fi
+for _ in $(seq 1 20); do after=$(alarm); [ "$after" = "$before" ] && break; sleep 1; done
 echo "끝난 뒤 $after"
 [ "$after" = "$before" ] || fail "알람 볼륨이 돌아오지 않음"
 echo "통과"
