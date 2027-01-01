@@ -88,7 +88,7 @@ class RingWidget : AppWidgetProvider() {
                 is Target.Ring -> Intent(context, ShortcutActivity::class.java).setAction(Shortcuts.ACTION_RING).putExtra(Shortcuts.EXTRA_PEER, t.peer.id)
                 Target.Choose, Target.Gone -> Intent(context, WidgetPickActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                 Target.Pair -> Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_SCREEN, MainActivity.SCREEN_PAIR)
-            }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).setIdentifier("widget:$id") // 알림이 쓰는 PendingIntent와 번호가 같아도 덮어쓰지 않게
             v.setOnClickPendingIntent(R.id.widget, PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             m.updateAppWidget(id, v)
         }

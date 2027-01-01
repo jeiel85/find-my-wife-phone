@@ -131,6 +131,8 @@ fun HomeScreen(onPair: () -> Unit, onHistory: () -> Unit, onSettings: () -> Unit
     val peer = peers.firstOrNull { it.id == selected } ?: peers.firstOrNull()
     val out = peer?.let { outgoing[it.id] }
     val near = rememberNearby(peer, active = out?.kind == RequestKind.RING && out.active && out.ring == RingState.RINGING)
+    // 위치를 묻는 동안에도 울릴 수 있다. 벨이 쉬는 것은 이미 울리고 있을 때뿐이다.
+    val busy = out?.active == true && out.kind == RequestKind.RING
     val scroll = rememberScrollState()
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
@@ -158,7 +160,7 @@ fun HomeScreen(onPair: () -> Unit, onHistory: () -> Unit, onSettings: () -> Unit
             Column(Modifier.width(stageWidth).wrapContentHeight(Alignment.Top, unbounded = true)
                 .graphicsLayer { translationY = if (slot.isNaN()) 0f else slot - (s?.value ?: 0) - with(density) { full.toPx() } * BELL_TOP }) {
                 Box(Modifier.fillMaxWidth().height(full)) {
-                    HomeRoom(beatOf(out), hideFor(out?.reqId), near.warmth, pressed && out?.active != true, Modifier.fillMaxSize(), words = near.shown)
+                    HomeRoom(beatOf(out), hideFor(out?.reqId), near.warmth, pressed && !busy, Modifier.fillMaxSize(), words = near.shown)
                     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(full * 0.10f).background(tableFade))
                 }
                 // 지도를 보러 내려가면 탁자의 그늘이 이어진다.
@@ -171,7 +173,7 @@ fun HomeScreen(onPair: () -> Unit, onHistory: () -> Unit, onSettings: () -> Unit
                 if (!wide) Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = EDGE)) { top() }
                 Spacer(Modifier.weight(1f).heightIn(min = if (wide) 0.dp else 120.dp))
                 Box(Modifier.size(full * 0.30f, full * (BELL_BOTTOM - BELL_TOP)).onPlaced { slot = it.positionInParent().y }
-                    .then(if (peer != null && out?.active != true) Modifier.bell(press, peer) else Modifier)
+                    .then(if (peer != null && !busy) Modifier.bell(press, peer) else Modifier)
                     .clearAndSetSemantics { })
                 Column(Modifier.fillMaxWidth().heightIn(min = full * (1 - BELL_BOTTOM)).navigationBarsPadding().padding(bottom = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {

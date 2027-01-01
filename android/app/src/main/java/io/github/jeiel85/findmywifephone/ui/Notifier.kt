@@ -16,8 +16,6 @@ import io.github.jeiel85.findmywifephone.locate.LocateService
 import io.github.jeiel85.findmywifephone.locate.LocateUi
 import io.github.jeiel85.findmywifephone.ring.RingService
 import io.github.jeiel85.findmywifephone.ring.RingUi
-import io.github.jeiel85.findmywifephone.ui.AlertActivity
-import io.github.jeiel85.findmywifephone.ui.MainActivity
 
 object Notifier {
     const val CH_ALERT = "alert"       // ring / location request in progress (full-screen)

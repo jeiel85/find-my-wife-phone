@@ -21,7 +21,7 @@ import java.time.Duration
 /**
  * 화면을 PC에서 떠 본다. 평소 시험에서는 돌지 않고, 볼 때만 부른다:
  *   :app:testGithubDebugUnitTest --tests '*ScreensTest*' -Pshots=idle,ringing,history@light
- * 이름은 DemoActivity의 상태이고 @light, @dark(벽), @big(글자 1.5배), @small(작은 폰), @wide(눕힘), @tab(태블릿), @hi(1080x2340)를 붙일 수 있다.
+ * 이름은 DemoActivity의 상태이고 @light, @dark(벽), @big(글자 1.5배), @small(작은 폰), @wide(눕힘), @tab(태블릿), @hi(1080x2340), @store(스토어 그림에 통째로 들어가는 1080x1992)를 붙일 수 있다.
  * 그림은 build/shots에 남는다. 방은 그래픽카드가 없어 정지 그림으로 보인다.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -40,6 +40,7 @@ class ScreensTest {
                 "small" in looks -> "w360dp-h640dp-port-xhdpi"
                 "wide" in looks -> "w780dp-h360dp-land-xhdpi"
                 "tab" in looks -> "w800dp-h1280dp-port-xhdpi"
+                "store" in looks -> "w360dp-h664dp-port-xxhdpi"
                 "hi" in looks -> "w360dp-h780dp-port-xxhdpi"
                 else -> "w360dp-h780dp-port-xhdpi"
             })

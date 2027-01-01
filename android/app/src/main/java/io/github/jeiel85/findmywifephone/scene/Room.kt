@@ -32,8 +32,6 @@ import io.github.jeiel85.findmywifephone.BuildConfig
 import io.github.jeiel85.findmywifephone.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import io.github.jeiel85.findmywifephone.scene.Beat
-import io.github.jeiel85.findmywifephone.scene.DenBeat
 
 /** 디버그 빌드에서만: 그림이 안 되는 기기를 흉내 낸다(DemoActivity `--ez noscene true`). */
 object RoomDebug { @Volatile var fail = false }

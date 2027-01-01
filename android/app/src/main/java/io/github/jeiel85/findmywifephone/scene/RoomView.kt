@@ -155,6 +155,7 @@ internal class RoomView(
             renderer.check("draw")
             shown = true
             latch.done()
+            Log.i(TAG, "$room 첫 장면 ${w}x$h")
             post { onReady(); animate().alpha(1f).setDuration(220).start() }
         }
         return f.moving

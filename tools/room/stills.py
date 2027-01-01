@@ -44,7 +44,7 @@ def hires():
     with tempfile.TemporaryDirectory() as t:
         for name, shot in names.items():
             sheet([all_[shot]], BIG, t)[0].save(HIRES / f"{name}.webp", quality=94, method=4)
-        sheet([all_["store_wide"]], (2048, 1000), t)[0].save(HIRES.parent / "wide.png")
+        sheet([all_["store_wide"]], BIG, t)[0].save(HIRES.parent / "wide.png")
     print("큰 그림", len(names) + 1)
 
 

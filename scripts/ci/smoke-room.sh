@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# 에뮬레이터에서 디버그 앱을 띄워, PC의 단위 시험으로는 볼 수 없는 두 가지를 확인한다(.github/workflows/ci.yml).
+#   1. 거실과 쿠션 밑이 진짜 안드로이드 GL에서 그려지는가(PC 시험은 정지 그림만 본다)
+#   2. '내 폰 울려 보기'가 그 그림 위에서 울리고, 멈추면 알람 볼륨이 돌아오는가
+# 디버그 판은 푸시 없이 도므로 중계 서버에 아무것도 보내지 않는다. 화면은 smoke/ 에 남긴다.
+# 에뮬레이터가 사라지면 adb는 스스로 멈추지 않는다. 그래서 모든 호출에 시간을 정해 둔다.
+set -u
+PKG=com.jeiel85.ponerdi.debug
+DEMO=$PKG/io.github.jeiel85.findmywifephone.DemoActivity
+APK=android/app/build/outputs/apk/github/debug/app-github-debug.apk
+mkdir -p smoke
+
+adbt() { local s=$1; shift; timeout "$s" adb "$@"; }
+fail() {
+  echo "::error::$1"
+  adbt 30 exec-out screencap -p > smoke/fail.png
+  adbt 30 logcat -d -t 200 '*:E' || echo "logcat을 읽지 못함"
+  exit 1
+}
+show() { adbt 60 shell am start -W -S -n "$DEMO" --es state "$1" > /dev/null || fail "$1 화면을 열지 못함"; }
+shot() { adbt 30 exec-out screencap -p > "smoke/$1.png"; }
+alarm() { adbt 30 shell cmd media_session volume --stream 4 --get | tr -d '\r' | sed -n 's/.*volume is \([0-9]*\).*/\1/p'; }
+
+# 글자가 보일 때까지 기다린다. 느린 에뮬레이터에서는 uiautomator가 가끔 빈 화면을 본다.
+find_text() {
+  local try at
+  for try in $(seq 1 "$2"); do
+    adbt 60 shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    at=$(adbt 30 shell cat /sdcard/ui.xml 2>/dev/null | tr '>' '\n' | grep -F "text=\"$1\"" | head -n 1 \
+      | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
+    [ -n "$at" ] && { echo "$at"; return 0; }
+    sleep 1
+  done
+  return 1
+}
+tap() {
+  local at; at=$(find_text "$1" 12) || fail "'$1'이 화면에 없음"
+  # shellcheck disable=SC2086
+  set -- $at
+  adbt 30 shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
+}
+
+adbt 120 wait-for-device || fail "에뮬레이터에 닿지 않음"
+adbt 300 install --no-streaming -r "$APK" || fail "설치 실패"
+adbt 30 shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS 2> /dev/null
+adbt 30 logcat -c
+
+for s in idle sent countdown ringing nearby found located alert-countdown alert-ringing alert-ask; do
+  show "$s"
+  sleep 6
+  shot "$s"
+  [ -n "$(adbt 30 shell pidof "$PKG" | tr -d '\r')" ] || fail "$s 화면에서 앱이 죽음"
+done
+adbt 30 logcat -d -v brief -s Room:V AndroidRuntime:E | tee smoke/room.txt
+grep -q "home 첫 장면" smoke/room.txt || fail "거실이 그려지지 않음"
+grep -q "den 첫 장면" smoke/room.txt || fail "쿠션 밑이 그려지지 않음"
+grep -qE "그리지 못함|만들지 못함|FATAL" smoke/room.txt && fail "그리다 오류가 남"
+
+# 소리를 내는 길은 진짜다(에뮬레이터는 -noaudio로 돈다).
+adbt 30 shell cmd media_session volume --stream 4 --set 2 > /dev/null
+before=$(alarm)
+show settings
+for _ in 1 2 3 4 5 6; do find_text "내 폰 울려 보기" 1 > /dev/null && break; adbt 30 shell input swipe 500 1700 500 700 400; sleep 1; done
+tap "내 폰 울려 보기"
+sleep 2
+during=$(alarm)
+shot ring-test
+echo "알람 볼륨: 처음 $before, 울리는 중 $during"
+[ "${during:-0}" -gt "${before:-99}" ] || fail "울려 보기가 알람 볼륨을 올리지 않음"
+find_text "멈추기" 2 > /dev/null && tap "멈추기"
+sleep 6
+after=$(alarm)
+echo "끝난 뒤 $after"
+[ "$after" = "$before" ] || fail "알람 볼륨이 돌아오지 않음"
+echo "통과"

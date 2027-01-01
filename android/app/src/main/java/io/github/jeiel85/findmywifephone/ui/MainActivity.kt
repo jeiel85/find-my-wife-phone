@@ -37,7 +37,6 @@ import io.github.jeiel85.findmywifephone.core.Hub
 import io.github.jeiel85.findmywifephone.core.PairOffer
 import io.github.jeiel85.findmywifephone.locate.LocateService
 import io.github.jeiel85.findmywifephone.ring.RingService
-import io.github.jeiel85.findmywifephone.ui.AlertActivity
 import io.github.jeiel85.findmywifephone.update.SelfUpdate
 
 class MainActivity : ComponentActivity() {

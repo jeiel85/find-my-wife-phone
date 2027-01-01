@@ -1,5 +1,10 @@
 package io.github.jeiel85.findmywifephone
 
+import io.github.jeiel85.findmywifephone.core.RequestKind
+import androidx.compose.ui.test.percentOffset
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.click
 import android.content.Intent
 import android.media.AudioManager
 import android.os.Looper
@@ -133,6 +138,22 @@ class AlertScreenTest {
             compose.onNodeWithText("그만 울리기").assertIsDisplayed().performClick()
             compose.waitUntil(5_000) { Hub.outgoing.value[peer]?.let { it.stopping || it.stopError != null } == true }
             assertNotNull(Hub.outgoing.value[peer])
+        }
+    }
+
+    /** 그림 속 벨도 단추다. 위치를 묻는 중에도 울릴 수 있고, 울리는 중에는 다시 울리지 않는다. */
+    @Test fun theBellInThePictureRings() {
+        fun tapBell() { compose.onRoot().performTouchInput { click(percentOffset(0.5f, 0.72f)) }; compose.waitForIdle() }
+        ActivityScenario.launch<MainActivity>(Bench.demo("locating")).use {
+            val peer = Hub.outgoing.value.keys.first { it.startsWith("demo") }
+            assertEquals(RequestKind.LOCATE, Hub.outgoing.value[peer]!!.kind)
+            tapBell()
+            compose.waitUntil(5_000) { Hub.outgoing.value[peer]?.kind == RequestKind.RING }
+        }
+        ActivityScenario.launch<MainActivity>(Bench.demo("ringing")).use {
+            val before = Hub.outgoing.value.values.first { it.ring == RingState.RINGING }.reqId
+            tapBell()
+            assertTrue(Hub.outgoing.value.values.any { it.reqId == before && it.ring == RingState.RINGING })
         }
     }
 
