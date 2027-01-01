@@ -15,14 +15,15 @@ fail() {
   echo "::error::$1"
   adbt 30 exec-out screencap -p > smoke/fail.png
   echo "-- 죽은 것들(전체 기록은 smoke/logcat.txt)"
-  grep -aE "FATAL|Process: | F DEBUG|F/DEBUG|F/libc|WATCHDOG|Watchdog|lowmemorykiller|has died" smoke/logcat.txt | tail -n 60
+  grep -aE "FATAL EXCEPTION|E AndroidRuntime: Process:| F DEBUG | F libc |WATCHDOG|has died" smoke/logcat.txt | tail -n 60
+  echo "-- 기록의 끝"; tail -n 5 smoke/logcat.txt | cut -c1-200
+  echo "-- 켜진 지(초). 점검보다 짧으면 가상 기기가 다시 켜진 것"; adbt 30 shell cat /proc/uptime
   exit 1
 }
-show() {
-  adbt 90 shell am start -W -S -n "$DEMO" --es state "$1" > /dev/null && return
-  echo "$1: 한 번 더"; adbt 60 wait-for-device
-  adbt 90 shell am start -W -S -n "$DEMO" --es state "$1" > /dev/null || fail "$1 화면을 열지 못함"
-}
+# 앱을 강제로 죽이며(-S) 넘기지 않는다. GL을 그리는 중에 죽이면 가상 기기가 통째로 다시 켜질 때가 있다.
+# 앱이 스스로 방을 정리하고 다음 화면을 여는 길이라, 그 정리도 함께 시험된다.
+show() { adbt 90 shell am start -W --activity-clear-task -n "$DEMO" --es state "$1" > /dev/null || fail "$1 화면을 열지 못함"; }
+pid() { adbt 30 shell pidof "$PKG" | tr -d '\r'; }
 shot() { adbt 30 exec-out screencap -p > "smoke/$1.png"; }
 alarm() { adbt 30 shell cmd media_session volume --stream 4 --get | tr -d '\r' | sed -n 's/.*volume is \([0-9]*\).*/\1/p'; }
 
@@ -52,15 +53,17 @@ trap 'kill %1 2> /dev/null' EXIT
 adbt 300 install --no-streaming -r "$APK" || fail "설치 실패"
 adbt 30 shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS 2> /dev/null
 # 손가락 자리를 이 크기로 적어 두었다(ci.yml이 처음부터 이 크기로 켠다).
-adbt 30 shell wm size | tee /dev/stderr | grep -q 540x1200 || fail "점검 준비 실패: 화면이 540x1200이 아님"
+size=$(adbt 30 shell wm size); echo "$size"
+case $size in *540x1200*) ;; *) fail "점검 준비 실패: 화면이 540x1200이 아님" ;; esac
 
 for s in idle sent countdown ringing nearby found located alert-countdown alert-ringing alert-ask; do
   show "$s"
   sleep 6
   shot "$s"
-  [ -n "$(adbt 30 shell pidof "$PKG" | tr -d '\r')" ] || fail "$s 화면에서 앱이 죽음"
+  now=$(pid)
+  [ -n "$now" ] && [ "${first:=$now}" = "$now" ] || fail "$s 화면에서 앱이 죽음"
 done
-adbt 30 logcat -d -v brief -s Room:V AndroidRuntime:E | tee smoke/room.txt
+grep -aE " (Room|AndroidRuntime) *: " smoke/logcat.txt > smoke/room.txt; grep -a " Room *: " smoke/room.txt
 grep -q "home 첫 장면" smoke/room.txt || fail "거실이 그려지지 않음"
 grep -q "den 첫 장면" smoke/room.txt || fail "쿠션 밑이 그려지지 않음"
 # 우리 앱의 오류만 본다. 시스템 화면(systemui)이 혼자 죽었다 살아난 것은 앱의 일이 아니다.
