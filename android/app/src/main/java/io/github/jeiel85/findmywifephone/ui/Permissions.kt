@@ -2,8 +2,8 @@ package io.github.jeiel85.findmywifephone.ui
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.NotificationManager
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
@@ -15,6 +15,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BatteryAlert
 import androidx.compose.material.icons.rounded.BluetoothSearching
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,11 +35,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -170,7 +172,7 @@ fun PermissionList(policy: LocationPolicy) {
                 title = c.title,
                 subtitle = c.why,
                 icon = c.icon,
-                iconTint = if (c.granted) P.c.sage else if (c.required) P.c.coral else P.c.amber,
+                iconTint = if (c.granted) P.c.good else if (c.required) P.c.accent else P.c.warn,
                 onClick = if (c.granted) null else {
                     {
                         if (c.key in blocked) showBlocked = c.title
@@ -188,8 +190,8 @@ fun PermissionList(policy: LocationPolicy) {
                     }
                 },
             ) {
-                Text(if (c.granted) "켜짐" else "설정", color = if (c.granted) P.c.sage else P.c.coral,
-                    fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(if (c.granted) "켜짐" else "설정", color = if (c.granted) P.c.good else P.c.accent,
+                    style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 12.dp))
             }
         }
     }

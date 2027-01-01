@@ -44,5 +44,77 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      # Robolectric fetches its Android jar (sdk 34, robolectric.properties) while the tests run, without
+      # retries, and one dropped connection to Maven fails the build. Fetch it first, checked and cached.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('android/app/build.gradle.kts') }}
+          restore-keys: robolectric-
+      - name: Robolectric's Android jar
+        run: |
+          v=14-robolectric-10818077-i7; f=android-all-instrumented-$v.jar
+          d=~/.m2/repository/org/robolectric/android-all-instrumented/$v
+          [ -f "$d/$f" ] && exit 0
+          mkdir -p "$d" && cd "$d"
+          path=org/robolectric/android-all-instrumented/$v/$f
+          get() { curl -fsSL --connect-timeout 15 --speed-limit 100000 --speed-time 20 --max-time "$1" -o "$2" "$3"; }
+          for try in 1 2 3; do
+            # Maven Central, then Google's mirror of it. The checksum always comes from Central.
+            for from in https://repo1.maven.org/maven2 https://maven-central.storage-download.googleapis.com/maven2; do
+              get 240 "$f.part" "$from/$path" || continue
+              curl -fsSL --retry 5 --retry-all-errors --max-time 60 "https://repo1.maven.org/maven2/$path.sha512" | cut -c1-128 > sum || continue
+              echo "$(cat sum)  $f.part" | sha512sum -c - && mv "$f.part" "$f" && exit 0
+            done
+          done
+          exit 1
       - name: Unit tests and debug builds, both channels
         run: ./gradlew --console=plain testGithubDebugUnitTest testPlayDebugUnitTest assembleGithubDebug assemblePlayDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: github-debug-apk
+          path: android/app/build/outputs/apk/github/debug/app-github-debug.apk
+          retention-days: 7
+
+  room-on-android:
+    # The room is a GL scene; unit tests on the PC only see its still pictures. This draws it on a
+    # real Android and rings the phone with it on screen (scripts/ci/smoke-room.sh).
+    runs-on: ubuntu-latest
+    needs: android
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [31, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-debug-apk
+          path: android/app/build/outputs/apk/github/debug
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 18
+        with:
+          api-level: ${{ matrix.api-level }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          # No GPU here: the CPU draws everything. A quarter of the pixels from the start; changing the size
+          # of a running Android 12 takes its system UI down.
+          pre-emulator-launch-script: |
+            c=~/.android/avd/test.avd/config.ini; sed -i '/^hw\.lcd\.\(width\|height\|density\)/d; /^skin\./d' $c; printf 'hw.lcd.width=540\nhw.lcd.height=1200\nhw.lcd.density=210\n' >> $c; cat $c
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim
+          script: bash scripts/ci/smoke-room.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-api${{ matrix.api-level }}
+          path: smoke/
+          if-no-files-found: ignore

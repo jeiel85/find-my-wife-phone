@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Status-bar icon: a phone with sound waves. Single colour; the system tints it. -->
+<!-- Status-bar icon: the ringing table bell. Single colour; the system tints it. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF"
-        android:pathData="M9,2h6a2,2 0,0 1,2 2v16a2,2 0,0 1,-2 2H9a2,2 0,0 1,-2 -2V4a2,2 0,0 1,2 -2zM9,4v14h6V4zM12,19.2a0.9,0.9 0,1 0,0.01 0z" />
-    <path android:fillColor="#FFFFFFFF"
-        android:pathData="M3.6,7.3l1.2,0.9C4,9.3 3.6,10.6 3.6,12s0.4,2.7 1.2,3.8l-1.2,0.9C2.6,15.3 2,13.7 2,12s0.6,-3.3 1.6,-4.7zM20.4,7.3C21.4,8.7 22,10.3 22,12s-0.6,3.3 -1.6,4.7l-1.2,-0.9c0.8,-1.1 1.2,-2.4 1.2,-3.8s-0.4,-2.7 -1.2,-3.8z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M4.2,17.6h15.6a1.15,1.15 0,0 1,0 2.3H4.2a1.15,1.15 0,0 1,0 -2.3zM5.1,16.4a6.9,6.9 0,0 1,13.8 0zM11.2,7.4h1.6v1.7h-1.6zM10.3,5.3h3.4a1,1 0,0 1,0 2h-3.4a1,1 0,0 1,0 -2z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M4.6,5.2l1.1,1.1a6.3,6.3 0,0 0,-1.9 4.1l-1.6,-0.1a7.9,7.9 0,0 1,2.4 -5.1zM19.4,5.2a7.9,7.9 0,0 1,2.4 5.1l-1.6,0.1a6.3,6.3 0,0 0,-1.9 -4.1z" />
 </vector>

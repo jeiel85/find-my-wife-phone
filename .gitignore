@@ -37,3 +37,6 @@ hs_err_pid*.log
 
 # Python
 __pycache__/
+
+# Emulator smoke screenshots
+/smoke/

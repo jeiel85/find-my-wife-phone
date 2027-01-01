@@ -15,22 +15,23 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jeiel85.findmywifephone.core.Hub
 import io.github.jeiel85.findmywifephone.core.PairOffer
@@ -84,8 +85,10 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Root() {
         val settings by Hub.store.settings.collectAsStateWithLifecycle()
-        val dark = isAppDark()
-        // Status-bar icons must follow the in-app theme, not only the system's dark mode.
+        // 첫 화면과 인사 화면은 설정과 상관없이 밤의 방이다.
+        val night = !settings.onboarded || screen !in setOf(SCREEN_PAIR, SCREEN_HISTORY, SCREEN_SETTINGS)
+        val dark = night || isAppDark()
+        // Status-bar icons must follow what is on screen, not only the system's dark mode.
         LaunchedEffect(dark) {
             val t = android.graphics.Color.TRANSPARENT
             val style = if (dark) SystemBarStyle.dark(t) else SystemBarStyle.light(t, t)
@@ -100,7 +103,7 @@ class MainActivity : ComponentActivity() {
             if (incoming != null) startActivity(Intent(this@MainActivity, AlertActivity::class.java))
         }
         fun openAlert() = startActivity(Intent(this@MainActivity, AlertActivity::class.java))
-        Box(Modifier.fillMaxSize().background(P.c.wall).safeDrawingPadding()) {
+        Box(Modifier.fillMaxSize().background(P.c.wall)) {
             if (!settings.onboarded) {
                 OnboardingScreen(onDone = { })
                 return@Box
@@ -115,28 +118,27 @@ class MainActivity : ComponentActivity() {
                     )
                     SCREEN_HISTORY -> HistoryScreen(onBack = { screen = SCREEN_HOME })
                     SCREEN_SETTINGS -> SettingsScreen(onBack = { screen = SCREEN_HOME }, onPair = { screen = SCREEN_PAIR }, onHistory = { screen = SCREEN_HISTORY })
-                    else -> HomeScreen(
+                    else -> AppTheme(night = true) { HomeScreen(
                         onPair = { screen = SCREEN_PAIR },
                         onHistory = { screen = SCREEN_HISTORY },
                         onSettings = { screen = SCREEN_SETTINGS },
                         focusPeer = focusPeer,
                         onFocusConsumed = { focusPeer = null },
-                    )
+                    ) }
                 }
             }
             // The alert screen opens once per request; after Back closed it, this brings it back.
             val label = ring?.let { if (it.test) "내 폰 울려 보기 중" else "${it.peerName}님이 폰을 찾고 있어요" }
                 ?: locate?.let { "${it.peerName}님이 위치를 확인하려고 해요" }
             if (label != null) {
+                // 울리는 동안 화면을 가로지르는 산호색 쿠션 한 줄. 누르면 울림 화면으로 돌아간다.
                 Row(
-                    Modifier.align(Alignment.BottomCenter).padding(16.dp).clip(RoundedCornerShape(24.dp))
-                        .background(P.c.coral).clickable { openAlert() }.padding(horizontal = 20.dp, vertical = 14.dp),
+                    Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color(0xFFBF4526)).clickable(role = Role.Button) { openAlert() }
+                        .statusBarsPadding().heightIn(min = 56.dp).padding(horizontal = 22.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(label, color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.weight(1f, fill = false))
-                    Text("  열기", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleSmall)
+                    Text(label, color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Text("열기", color = Color.White, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 12.dp))
                 }
             }
         }

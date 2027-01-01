@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 고르는 화면에 보이는 견본. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_shape"
+    android:clipToOutline="true">
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:src="@drawable/widget_bell" />
+
+    <TextView
+        android:text="@string/widget_sample"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:paddingStart="16dp"
+        android:paddingTop="13dp"
+        android:paddingEnd="16dp"
+        android:shadowColor="#CC000000"
+        android:shadowRadius="6"
+        android:textColor="#FFF4E4"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:gravity="center"
+        android:maxLines="1"
+        android:paddingBottom="11dp"
+        android:shadowColor="#CC000000"
+        android:shadowRadius="6"
+        android:text="@string/widget_ring"
+        android:textColor="#FFF4E4"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+</FrameLayout>

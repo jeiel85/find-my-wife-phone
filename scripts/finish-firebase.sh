@@ -50,7 +50,8 @@ echo "✓ key kept at $KEEP/service-account.json (current user only)"
 echo "✓ relay secret FCM_SERVICE_ACCOUNT set"
 
 (cd relay && npm test --silent >/dev/null) && echo "✓ relay tests"
-(cd android && ./gradlew.bat --console=plain -q testGithubDebugUnitTest assembleGithubDebug assembleGithubRelease)
+# The debug APK keeps the real app id here, so it can receive pushes (DECISIONS.md D-16).
+(cd android && ./gradlew.bat --console=plain -q -Papp.debugSuffix= testGithubDebugUnitTest assembleGithubDebug assembleGithubRelease)
 mkdir -p dist
 cp android/app/build/outputs/apk/github/release/app-github-release.apk dist/find-my-wife-phone.apk
 cp android/app/build/outputs/apk/github/debug/app-github-debug.apk dist/find-my-wife-phone-debug.apk

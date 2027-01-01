@@ -11,6 +11,11 @@ plugins {
 val hasFirebaseConfig = file("google-services.json").exists()
 if (hasFirebaseConfig) apply(plugin = "com.google.gms.google-services")
 
+// 디버그 판은 이름 끝에 .debug를 붙여 가족이 쓰는 앱 옆에 따로 깔린다. Firebase에는 그 이름이 없으므로
+// 푸시 없이 돈다. 푸시까지 시험할 때만(에뮬레이터의 e2e) -Papp.debugSuffix= 로 비운다.
+val debugSuffix = providers.gradleProperty("app.debugSuffix").orElse(".debug").get()
+val debugHasFirebase = hasFirebaseConfig && debugSuffix.isEmpty()
+
 val appVersion = providers.gradleProperty("app.version").orElse("0.1.0").get()
 val appVersionCode = appVersion.split('.', '-').take(3).map { it.toIntOrNull() ?: 0 }
     .let { (maj, min, pat) -> maj * 10000 + min * 100 + pat }
@@ -70,6 +75,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = debugSuffix.ifEmpty { null }
+            buildConfigField("boolean", "HAS_FIREBASE", "$debugHasFirebase")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -91,9 +100,24 @@ android {
         includeInApk = false
         includeInBundle = false
     }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.maxHeapSize = "1400m"
+                it.systemProperty("ponerdi.shots", providers.gradleProperty("shots").orElse("").get())
+            }
+        }
+    }
+    // 화면을 뜰 때(-Pshots)만, tools/room/stills.py --hires가 만든 큰 그림이 정지 그림 자리를 대신한다.
+    if (providers.gradleProperty("shots").isPresent) sourceSets["debug"].res.srcDir("build/room/hires")
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
+}
+
+if (hasFirebaseConfig && !debugHasFirebase) {
+    tasks.matching { it.name.startsWith("process") && it.name.endsWith("DebugGoogleServices") }.configureEach { enabled = false }
 }
 
 dependencies {
@@ -120,6 +144,13 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+    // 울림 화면과 서비스를 그림 없이 PC에서 직접 눌러 보는 시험(AlertScreenTest)과 화면 떠 보기(ScreensTest).
+    testImplementation("org.robolectric:robolectric:4.16.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4:1.7.6")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+    testImplementation("org.jetbrains.kotlin:kotlin-stdlib:2.1.21")
+    debugImplementation("androidx.compose.ui:ui-test-manifest:1.7.6")
     // Device tests (connectedPlayDebugAndroidTest): Play's FakeAppUpdateManager needs a real Context.
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core:1.6.1")

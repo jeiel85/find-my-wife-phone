@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="cream">#FBF7F2</color>
-    <color name="ink_bg">#13141B</color>
-    <color name="night">#15121A</color>
-    <color name="coral">#FF6B5B</color>
+    <!-- 첫 화면이 언제나 밤의 거실이라 켜질 때의 바탕도 늘 밤이다. -->
+    <color name="room">#0B0F19</color>
+    <!-- 울림 화면의 첫 바탕: 쿠션 밑의 어둠. -->
+    <color name="den">#0C0D14</color>
 </resources>
