@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 에뮬레이터에서 디버그 앱을 띄워, PC의 단위 시험으로는 볼 수 없는 두 가지를 확인한다(.github/workflows/ci.yml).
 #   1. 거실과 쿠션 밑이 진짜 안드로이드 GL에서 그려지는가(PC 시험은 정지 그림만 본다)
-#   2. '내 폰 울려 보기'가 그 그림 위에서 울리고, 멈추면 알람 볼륨이 돌아오는가
+#   2. '내 폰 울려 보기'가 그 그림 위에서 먼저 번쩍이고(소리 없이), 그다음 울리고, 멈추면 알람 볼륨이 돌아오는가
 # 디버그 판은 푸시 없이 도므로 중계 서버에 아무것도 보내지 않는다. 화면은 smoke/ 에 남긴다.
 # 에뮬레이터가 사라지면 adb는 스스로 멈추지 않는다. 그래서 모든 호출에 시간을 정해 둔다.
 set -u
@@ -82,11 +82,32 @@ done
 before=$(alarm)
 [ "$before" = 2 ] || fail "점검 준비 실패: 알람 볼륨을 낮추지 못함(지금 $before)"
 show settings
-for _ in 1 2 3 4 5 6; do find_text "울려 보기" 1 > /dev/null && break; adbt 30 shell input swipe 270 900 270 400 400; sleep 1; done
+# 맨 아래에 걸쳐 보이기만 해도 찾아지지만, 거기를 누르면 내비게이션 바가 받는다. 다 올라올 때까지 천천히 민다.
+for _ in $(seq 1 10); do
+  at=$(find_text "울려 보기" 1)
+  [ -n "$at" ] && [ "${at##* }" -lt 1050 ] && break
+  if [ -n "$at" ]; then adbt 30 shell input swipe 270 800 270 550 1200; else adbt 30 shell input swipe 270 900 270 400 400; fi
+  sleep 1
+done
+lights=$(adbt 60 shell dumpsys media.camera | grep -a -A1 "android.flash.info.available " | grep -ac "TRUE")
 tap "울려 보기"  # 줄 이름이 아니라 그 옆의 단추
-# 울림은 5초다. 느린 에뮬레이터에서 놓치지 않게 오를 때까지 거듭 읽는다.
+# 소리가 나기 전에 번쩍임 3초, 진동 3초(RingService.TEST_STEP_SEC). 시스템이 적는 손전등 기록으로 센다.
+if [ "$lights" -gt 0 ]; then
+  flashes=0
+  for _ in $(seq 1 15); do
+    flashes=$(grep -ac "onTorchStatusChangedLocked.*newStatus=2" smoke/logcat.txt); [ "$flashes" -ge 2 ] && break; sleep 0.3
+  done
+  quiet=$(alarm)
+  echo "소리 앞: 번쩍임 ${flashes}번, 알람 볼륨 $quiet"
+  [ "$flashes" -ge 2 ] || fail "소리가 나기 전에 번쩍이지 않음"
+  [ "$quiet" = "$before" ] || fail "번쩍이는 동안 벌써 소리를 올림(지금 $quiet)"
+else
+  echo "소리 앞: 이 가상 기기의 카메라에는 플래시가 없어 번쩍임은 보지 못함"
+fi
+shot ring-test-lead
+# 이어지는 울림은 5초다. 느린 에뮬레이터에서 놓치지 않게 오를 때까지 거듭 읽는다.
 during=$before
-for _ in $(seq 1 15); do during=$(alarm); [ "${during:-0}" -gt "$before" ] && break; sleep 0.3; done
+for _ in $(seq 1 30); do during=$(alarm); [ "${during:-0}" -gt "$before" ] && break; sleep 0.3; done
 shot ring-test
 echo "알람 볼륨: 처음 $before, 울리는 중 $during"
 [ "${during:-0}" -gt "$before" ] || fail "울려 보기가 알람 볼륨을 올리지 않음"
