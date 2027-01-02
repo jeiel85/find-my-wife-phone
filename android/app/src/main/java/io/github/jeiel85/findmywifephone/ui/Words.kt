@@ -4,6 +4,8 @@ import io.github.jeiel85.findmywifephone.core.LocateState
 import io.github.jeiel85.findmywifephone.core.Outgoing
 import io.github.jeiel85.findmywifephone.core.RequestKind
 import io.github.jeiel85.findmywifephone.core.RingState
+import io.github.jeiel85.findmywifephone.ring.Lead
+import io.github.jeiel85.findmywifephone.ring.LeadStep
 
 /*
  * 요청이 지금 어디까지 왔는지를 글로 옮기는 곳. 장면(scene/Stage.kt의 beatOf)도 같은 Outgoing에서 나온다.
@@ -13,7 +15,7 @@ internal data class Progress(val steps: List<String>, val current: Int, val fail
 
 internal fun progress(o: Outgoing): Progress {
     if (o.kind == RequestKind.RING) {
-        val steps = listOf("보냄", "확인 10초", "울리는 중", "찾음")
+        val steps = listOf("보냄", "확인", "울리는 중", "찾음")
         return when {
             o.sendError != null -> Progress(steps, 0, 0, false)
             o.noResponse -> Progress(steps, 1, 1, false)
@@ -79,6 +81,11 @@ internal fun say(o: Outgoing, name: String): Say {
         LocateState.UNAVAILABLE -> Say("위치를 가져올 수 없어요", "${name}님 폰의 위치 권한이나 위치가 꺼져 있어요", bad = true)
         LocateState.ERROR -> Say("위치를 받지 못했어요", null, bad = true)
     }
+}
+
+/** 설정에 적는, 소리가 나기까지의 순서: "번쩍임 5초 → 진동 5초 → 소리". */
+internal fun leadWords(lead: Lead): String = lead.steps.joinToString(" → ", postfix = " → 소리") { (step, sec) ->
+    when (step) { LeadStep.QUIET -> "조용히 "; LeadStep.FLASH -> "번쩍임 "; LeadStep.VIBRATE -> "진동 " } + "${sec}초"
 }
 
 /** A location older than this is shown as old (amber) on its card. */

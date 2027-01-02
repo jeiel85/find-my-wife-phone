@@ -61,6 +61,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jeiel85.findmywifephone.core.Hub
 import io.github.jeiel85.findmywifephone.locate.LocateService
+import io.github.jeiel85.findmywifephone.ring.LeadStep
 import io.github.jeiel85.findmywifephone.ring.RingService
 import io.github.jeiel85.findmywifephone.scene.DenBeat
 import io.github.jeiel85.findmywifephone.scene.DenRoom
@@ -93,8 +94,16 @@ class AlertActivity : ComponentActivity() {
                         title = if (r.test) "이렇게 울려요" else "여기 있어요", under = if (r.test) "내 폰 울려 보기" else "${r.peerName}님이 찾고 있어요",
                         line = null, after = "${r.secondsLeft}초 뒤 저절로 멈춰요",
                         main = Act(if (r.test) "멈추기" else "찾았어요", tall = true) { RingService.found() })
-                    r != null -> Den(DenBeat.CALL, r.secondsLeft, RingService.COUNTDOWN_SEC,
-                        title = "${r.peerName}님이", under = "폰을 찾고 있어요", line = r.secondsLeft to "초 뒤에 크게 울려요", after = null,
+                    r != null && r.test -> Den(DenBeat.CALL, r.secondsLeft, r.leadSec,
+                        title = if (r.step == LeadStep.VIBRATE) "먼저 진동해요" else "먼저 번쩍여요", under = "내 폰 울려 보기", line = r.secondsLeft to "초 뒤에 크게 울려요", after = null,
+                        main = Act("멈추기") { RingService.decline() })
+                    r != null -> Den(DenBeat.CALL, r.secondsLeft, r.leadSec,
+                        title = "${r.peerName}님이", under = "폰을 찾고 있어요", line = r.secondsLeft to "초 뒤에 크게 울려요",
+                        after = when (r.step) {
+                            LeadStep.FLASH -> "소리 없이 번쩍이고 있어요"
+                            LeadStep.VIBRATE -> "소리 없이 진동하고 있어요"
+                            LeadStep.QUIET -> null
+                        },
                         main = Act("거절하기") { RingService.decline() })
                     l != null && l.locating -> Den(DenBeat.LOCATING, 0, 0,
                         title = "위치를 보내는 중", under = "${l.peerName}님에게 한 번 보내요", line = null, after = "보낸 일은 기록에 남아요", main = null)

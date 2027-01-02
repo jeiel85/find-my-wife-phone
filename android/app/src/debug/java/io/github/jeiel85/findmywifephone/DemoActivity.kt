@@ -27,6 +27,7 @@ import io.github.jeiel85.findmywifephone.data.ThemeMode
 import io.github.jeiel85.findmywifephone.locate.LocateService
 import io.github.jeiel85.findmywifephone.locate.LocateUi
 import io.github.jeiel85.findmywifephone.ring.RingService
+import io.github.jeiel85.findmywifephone.ring.LeadStep
 import io.github.jeiel85.findmywifephone.ring.RingUi
 import io.github.jeiel85.findmywifephone.scene.RoomDebug
 import io.github.jeiel85.findmywifephone.ui.AlertActivity
@@ -37,7 +38,7 @@ import io.github.jeiel85.findmywifephone.ui.MainActivity
  *   adb shell am start -n com.jeiel85.ponerdi.debug/io.github.jeiel85.findmywifephone.DemoActivity --es state ringing
  * States: hello, empty, idle, family, sending, sent, countdown, ringing, nearby, stopping, stop-failed, found,
  *         declined, timeout, no-answer, unsent, snoozed, locating, located,
- *         alert-countdown, alert-ringing, alert-test, alert-locate, alert-ask, alert-locating,
+ *         alert-countdown, alert-ringing, alert-vibrate, alert-test, alert-test-lead, alert-locate, alert-ask, alert-locating,
  *         history, pair, settings, battery-notes, shared-old,
  *         nudge-sent, nudge-failed, nudge-old, nudge-in, nudge-burst
  * `--ez noscene true` draws everything without the baked room, as on a phone that cannot run the shader.
@@ -116,8 +117,10 @@ class DemoActivity : Activity() {
             Hub.debugShowShareOut(PEER, null)
         }
         val alert = when (state) {
-            "alert-countdown" -> { RingService.debugPreview(RingUi("demo", "아빠", ringing = false, secondsLeft = 7)); true }
+            "alert-countdown" -> { RingService.debugPreview(RingUi("demo", "아빠", ringing = false, secondsLeft = 7, step = LeadStep.FLASH)); true }
             "alert-ringing" -> { RingService.debugPreview(RingUi("demo", "아빠", ringing = true, secondsLeft = 94)); true }
+            "alert-vibrate" -> { RingService.debugPreview(RingUi("demo", "아빠", ringing = false, secondsLeft = 3, step = LeadStep.VIBRATE)); true }
+            "alert-test-lead" -> { RingService.debugPreview(RingUi("demo", "", ringing = false, secondsLeft = 2, test = true, step = LeadStep.VIBRATE, leadSec = 6)); true }
             "alert-test" -> { RingService.debugPreview(RingUi("demo", "", ringing = true, secondsLeft = 9, test = true)); true }
             "alert-locating" -> { LocateService.debugPreview(LocateUi("demo", "아빠", ask = false, locating = true, secondsLeft = 0)); true }
             "alert-locate" -> { LocateService.debugPreview(LocateUi("demo", "아빠", ask = false, locating = false, secondsLeft = 6)); true }
