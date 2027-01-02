@@ -8,7 +8,7 @@
 - [ ] 업데이트 후 바뀐 점 보기 · 설치 뒤에는 릴리스 노트를 다시 볼 곳이 없음 · `SettingsScreen` 업데이트 섹션
 - [ ] 매일 받지 않는 시간(취침 시간 반복) · 지금은 한 번씩만 설정 가능 · `Settings`, `Hub.onRingRequest`, 상태에 일정 싣기
 - [ ] 분실 모드 메시지(상대 잠금 화면에 연락처·전화 버튼) · 밖에서 잃어버렸을 때 주운 사람이 연락할 길 · 새 메시지 타입 + AlertActivity — ★2
-- [ ] 벨 위젯에 상대 배터리·마지막 응답 보이기 · 1.0.0 위젯은 울리기만 함(옛 값이 남을 수 있어서, D-17) · 값의 시각을 함께 적는 방법부터 · `quick/RingWidget`
+- [ ] 울리기 위젯에 상대 배터리·마지막 응답 보이기 · 1.0.0 위젯은 울리기만 함(옛 값이 남을 수 있어서, D-17) · 값의 시각을 함께 적는 방법부터 · `quick/RingWidget`
 - [ ] 정해 둔 시간 실시간 위치 공유(내가 시작, 15분·1시간) · ‘내 위치 보내기’의 연장 · 포그라운드 위치 서비스, 중계 한도
 - [ ] 콕 찌르기 도착 확인 · 지금 ‘콕! 보냈어요’는 중계 수락까지만 뜻하고, 상대가 1분 안에 못 받으면 조용히 사라짐(#35) · 새 응답 메시지 타입(옛 0.6.0은 모름) + `Hub.onNudge`, `NudgeOut`, `ui/Nudge.kt`
 - [ ] CI에서 Android lint(적어도 `NewApi`) 돌리기 · minSdk 29인데 API 31 클래스(`VibratorManager`)를 그대로 참조해 Android 10–11에서 울릴 때 앱이 죽은 결함(#31)을 lint는 잡았지만 CI에 lint가 없음. 지금 `lintGithubDebug`는 기존 오류 2건(`Updater.kt` MissingPermission, `Onboarding.kt` StateFlowValueCalledInComposition)으로 실패하므로 그 둘을 먼저 정리 · `.github/workflows/ci.yml`, `app/build.gradle.kts` lint 블록

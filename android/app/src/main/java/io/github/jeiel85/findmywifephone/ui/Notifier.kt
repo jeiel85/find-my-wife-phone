@@ -154,7 +154,7 @@ object Notifier {
     fun ringing(context: Context, ui: RingUi): Notification = alertBuilder(context)
         .setContentTitle(if (ui.test) "내 폰 울려 보기" else "여기 있어요")
         .setContentText(if (ui.test) "${RingService.TEST_SEC}초 동안 실제와 똑같이 울려요" else "${ui.peerName}님의 요청으로 울리는 중이에요")
-        .setColor(0xFFBF4526.toInt())
+        .setColor(0xFFD13E2E.toInt())
         .setColorized(true)
         .addAction(0, "찾았어요", service(context, RingService.intent(context, RingService.ACTION_FOUND), 12))
         .build()

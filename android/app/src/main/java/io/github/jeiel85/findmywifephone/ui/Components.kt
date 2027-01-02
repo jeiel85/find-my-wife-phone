@@ -6,10 +6,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,12 +27,14 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -36,14 +42,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.runtime.remember
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -58,7 +63,9 @@ import java.util.Locale
  */
 @Composable
 fun Words(text: String, modifier: Modifier = Modifier, style: TextStyle = LocalTextStyle.current, color: Color = Color.Unspecified, textAlign: TextAlign? = null) =
-    Text(remember(text) { tied(text) }, modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }, color = color, style = style, textAlign = textAlign)
+    // 가운데로 모은 글은 마지막 줄에 낱말 하나만 남지 않게 줄 길이를 고르게 나눈다.
+    Text(remember(text) { tied(text) }, modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }, color = color,
+        style = if (textAlign == TextAlign.Center) style.copy(lineBreak = LineBreak.Heading) else style, textAlign = textAlign)
 
 /** 열 글자가 넘는 덩어리(주소 같은 것)는 묶으면 화면을 넘칠 수 있어 그대로 둔다. */
 internal fun tied(s: String): String = s.split(' ').joinToString(" ") { w ->
@@ -75,7 +82,7 @@ fun ScreenTitle(text: String, onBack: () -> Unit) {
     }
 }
 
-/** 화면에서 할 일 하나. 색을 채운 알약은 화면마다 하나만 둔다. */
+/** 화면에서 할 일 하나. 색을 채운 단추는 화면마다 하나만 둔다. */
 @Composable
 fun PillButton(
     text: String,
@@ -125,10 +132,23 @@ internal fun SmallButton(text: String, enabled: Boolean = true, onClick: () -> U
     PillButton(text, enabled = enabled, height = 42.dp, onClick = onClick)
 }
 
-/** 벽에 바로 적은 묶음 이름. */
+/** 카드 위에 적은 묶음 이름. */
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier.padding(top = 30.dp, bottom = 6.dp).semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = P.c.accent)
+    Text(text, modifier.padding(start = 6.dp, top = 26.dp, bottom = 9.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = P.c.inkSoft)
+}
+
+/** 흰 카드 한 장. 줄마다 위아래 여백이 있어 카드의 여백은 좁다. */
+@Composable
+fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(P.c.sheet).padding(horizontal = 16.dp, vertical = 6.dp), content = content)
+
+/** 옅은 색 네모 안의 아이콘. */
+@Composable
+fun IconTile(icon: ImageVector, tint: Color, size: Dp = 40.dp) {
+    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.34f)).background(P.c.soft(tint)), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.55f))
+    }
 }
 
 @Composable
@@ -150,8 +170,8 @@ fun ListRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, null, tint = iconTint, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(16.dp))
+            IconTile(icon, iconTint)
+            Spacer(Modifier.width(14.dp))
         }
         Column(Modifier.weight(1f)) {
             Words(title, style = MaterialTheme.typography.titleMedium, color = P.c.ink)
@@ -171,35 +191,31 @@ internal fun ToggleRow(title: String, subtitle: String, icon: ImageVector, tint:
             .heightIn(min = 56.dp).padding(vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(16.dp))
+        IconTile(icon, tint)
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Words(title, style = MaterialTheme.typography.titleMedium, color = P.c.ink)
             Words(subtitle, style = MaterialTheme.typography.bodySmall, color = P.c.inkSoft, modifier = Modifier.padding(top = 1.dp))
         }
         Spacer(Modifier.width(12.dp))
         Switch(checked = checked, onCheckedChange = null, colors = SwitchDefaults.colors(
-            checkedTrackColor = P.c.primary, checkedThumbColor = P.c.onPrimary, checkedBorderColor = P.c.primary,
-            uncheckedTrackColor = Color.Transparent, uncheckedThumbColor = P.c.inkSoft, uncheckedBorderColor = P.c.inkSoft))
+            checkedTrackColor = P.c.good, checkedThumbColor = P.c.sheet, checkedBorderColor = P.c.good,
+            uncheckedTrackColor = P.c.well, uncheckedThumbColor = P.c.inkSoft, uncheckedBorderColor = P.c.inkSoft))
     }
 }
 
-/** 하나만 고르는 줄. 고른 것은 밑에 불이 켜진다. */
+/** 하나만 고르는 줄. 고른 것이 홈 위로 떠오른다. */
 @Composable
 fun <T> Choices(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
-    Row(modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(18.dp)).background(P.c.well).padding(4.dp).selectableGroup()) {
         options.forEach { (value, label) ->
             val on = value == selected
-            val line by animateColorAsState(if (on) P.c.accent else P.c.faint, label = "choice")
-            Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)).selectable(on, role = Role.RadioButton) { onSelect(value) }
-                    .heightIn(min = 48.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom,
-            ) {
-                Text(label, color = if (on) P.c.ink else P.c.inkSoft, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(vertical = 10.dp).alpha(if (on) 1f else 0.9f))
-                Box(Modifier.fillMaxWidth().heightIn(min = 3.dp).clip(RoundedCornerShape(2.dp)).background(line))
-            }
+            val back by animateColorAsState(if (!on) P.c.sheet.copy(alpha = 0f) else if (P.c.dark) P.c.faint else P.c.sheet, label = "choice")
+            Box(
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp)).background(back).selectable(on, role = Role.RadioButton) { onSelect(value) }
+                    .heightIn(min = 48.dp).padding(horizontal = 6.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) { Words(label, color = if (on) P.c.ink else P.c.inkSoft, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center) }
         }
     }
 }

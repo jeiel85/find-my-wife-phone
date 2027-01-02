@@ -1,11 +1,11 @@
-"""Builds every icon size from the two baked layers in design/icon (back.png, front.png).
+"""Builds every icon size from the two layers in design/icon (back.png, front.png).
 
     python design/make_icons.py                 # rebuild from the layers in the repo
-    python design/make_icons.py <folder>        # first copy newly baked layers (tools/room/icon.py) in
+    python design/make_icons.py <folder>        # first copy newly rendered layers in
 
-Both layers are 108x108dp adaptive-icon layers as they come from Blender: the coral cloth with the
-shadows, and the bell with the lit phone behind it, already inside the 66dp safe circle. The themed
-(monochrome) icon is a vector, res/drawable/ic_mono.xml.
+Both layers are 108x108dp adaptive-icon layers rendered from design/icon/ponerdi.svg (front.png from
+ponerdi-fg.svg, without the background): the phone peeking out of the sofa, inside the 66dp safe circle.
+The themed (monochrome) icon is a vector, res/drawable/ic_mono.xml.
 """
 import shutil
 import sys

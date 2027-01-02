@@ -109,8 +109,6 @@ android {
             }
         }
     }
-    // 화면을 뜰 때(-Pshots)만, tools/room/stills.py --hires가 만든 큰 그림이 정지 그림 자리를 대신한다.
-    if (providers.gradleProperty("shots").isPresent) sourceSets["debug"].res.srcDir("build/room/hires")
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }

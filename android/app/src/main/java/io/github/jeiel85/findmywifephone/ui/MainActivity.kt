@@ -85,9 +85,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Root() {
         val settings by Hub.store.settings.collectAsStateWithLifecycle()
-        // 첫 화면과 인사 화면은 설정과 상관없이 밤의 방이다.
-        val night = !settings.onboarded || screen !in setOf(SCREEN_PAIR, SCREEN_HISTORY, SCREEN_SETTINGS)
-        val dark = night || isAppDark()
+        val dark = isAppDark()
         // Status-bar icons must follow what is on screen, not only the system's dark mode.
         LaunchedEffect(dark) {
             val t = android.graphics.Color.TRANSPARENT
@@ -118,22 +116,22 @@ class MainActivity : ComponentActivity() {
                     )
                     SCREEN_HISTORY -> HistoryScreen(onBack = { screen = SCREEN_HOME })
                     SCREEN_SETTINGS -> SettingsScreen(onBack = { screen = SCREEN_HOME }, onPair = { screen = SCREEN_PAIR }, onHistory = { screen = SCREEN_HISTORY })
-                    else -> AppTheme(night = true) { HomeScreen(
+                    else -> HomeScreen(
                         onPair = { screen = SCREEN_PAIR },
                         onHistory = { screen = SCREEN_HISTORY },
                         onSettings = { screen = SCREEN_SETTINGS },
                         focusPeer = focusPeer,
                         onFocusConsumed = { focusPeer = null },
-                    ) }
+                    )
                 }
             }
             // The alert screen opens once per request; after Back closed it, this brings it back.
             val label = ring?.let { if (it.test) "내 폰 울려 보기 중" else "${it.peerName}님이 폰을 찾고 있어요" }
                 ?: locate?.let { "${it.peerName}님이 위치를 확인하려고 해요" }
             if (label != null) {
-                // 울리는 동안 화면을 가로지르는 산호색 쿠션 한 줄. 누르면 울림 화면으로 돌아간다.
+                // 울리는 동안 화면을 가로지르는 산호색 한 줄. 누르면 울림 화면으로 돌아간다.
                 Row(
-                    Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color(0xFFBF4526)).clickable(role = Role.Button) { openAlert() }
+                    Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color(0xFFD13E2E)).clickable(role = Role.Button) { openAlert() }
                         .statusBarsPadding().heightIn(min = 56.dp).padding(horizontal = 22.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 첫 화면이 언제나 밤의 거실이라 켜질 때의 바탕도 늘 밤이다. -->
-    <color name="room">#0B0F19</color>
-    <!-- 울림 화면의 첫 바탕: 쿠션 밑의 어둠. -->
-    <color name="den">#0C0D14</color>
+    <!-- 앱이 뜨는 동안의 바탕. 첫 화면의 위쪽 색과 같다(ui/Theme.kt의 wallTop). -->
+    <color name="wall">#E3E8FF</color>
+    <!-- 울림 화면의 첫 바탕. -->
+    <color name="alert">#2C3372</color>
 </resources>

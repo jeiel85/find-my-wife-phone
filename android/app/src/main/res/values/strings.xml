@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">포너디</string>
     <string name="tile_ring">폰 울리기</string>
-    <string name="widget_label">벨</string>
+    <string name="widget_label">폰 울리기</string>
     <string name="widget_about">누르면 고른 가족의 폰이 울려요</string>
     <string name="widget_ring">울리기</string>
     <string name="widget_sample">엄마</string>
