@@ -7,8 +7,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -38,11 +38,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -64,12 +68,9 @@ object NearbyDebug { var reading: NearbyReading? = null }
 internal class NearbyNeed(val title: String, val detail: String?, val action: String? = null, val run: () -> Unit = {})
 
 /**
- * 가까이 찾기의 지금. 방(숨은 자리로 다가가며 밝아진다)과 벽의 눈금, 아래쪽 설명이 모두 이 하나를 본다.
- * [warmth]는 신호가 없으면 -1.
+ * 가까이 찾기의 지금. 카드의 눈금과 아래쪽 설명이 모두 이 하나를 본다.
  */
-internal class NearbyState(val shown: Boolean, val reading: NearbyReading = NearbyReading(), val need: NearbyNeed? = null) {
-    val warmth get() = if (shown && need == null && reading.heard && reading.closeness != Closeness.NONE) reading.warmth else -1f
-}
+internal class NearbyState(val shown: Boolean, val reading: NearbyReading = NearbyReading(), val need: NearbyNeed? = null)
 
 /** While the other phone rings ([active]): listens for its Bluetooth beacon, or says what is missing for that. */
 @Composable
@@ -132,9 +133,9 @@ internal fun NearLine(near: NearbyState, modifier: Modifier = Modifier) {
     near.need?.let { n ->
         Row(modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = n.action != null, role = Role.Button, onClick = n.run).heightIn(min = 44.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.BluetoothSearching, null, tint = P.c.ink.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
+            Icon(Icons.Rounded.BluetoothSearching, null, tint = P.c.inkSoft, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text(n.title, style = MaterialTheme.typography.labelMedium, color = P.c.ink.copy(alpha = 0.86f), modifier = Modifier.weight(1f, fill = false))
+            Words(n.title, style = MaterialTheme.typography.labelMedium, color = P.c.inkSoft, modifier = Modifier.weight(1f, fill = false))
             if (n.action != null) Text("  ${n.action}", style = MaterialTheme.typography.titleSmall, color = P.c.accent)
         }
         return
@@ -142,36 +143,41 @@ internal fun NearLine(near: NearbyState, modifier: Modifier = Modifier) {
     val r = near.reading
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (r.heard) r.closeness.label else "신호를 찾고 있어요", style = MaterialTheme.typography.titleLarge, color = if (r.closeness == Closeness.RIGHT_HERE) P.c.accent else P.c.ink,
+            Text(if (r.heard) r.closeness.label else "신호를 찾고 있어요", style = MaterialTheme.typography.titleLarge, color = if (r.closeness == Closeness.RIGHT_HERE) P.c.bad else P.c.ink,
                 modifier = Modifier.weight(1f))
             if (r.heard && r.trend != Trend.STEADY && r.closeness != Closeness.NONE) {
                 val warmer = r.trend == Trend.WARMER
-                Icon(if (warmer) Icons.Rounded.NorthEast else Icons.Rounded.SouthEast, null, tint = if (warmer) P.c.accent else P.c.cool, modifier = Modifier.size(16.dp))
-                Text(if (warmer) " 가까워져요" else " 멀어져요", style = MaterialTheme.typography.titleSmall, color = if (warmer) P.c.accent else P.c.cool)
+                Icon(if (warmer) Icons.Rounded.NorthEast else Icons.Rounded.SouthEast, null, tint = if (warmer) P.c.bad else P.c.cool, modifier = Modifier.size(16.dp))
+                Text(if (warmer) " 가까워져요" else " 멀어져요", style = MaterialTheme.typography.titleSmall, color = if (warmer) P.c.bad else P.c.cool)
             }
         }
         Gauge(r, Modifier.padding(top = 4.dp))
     }
 }
 
-/** 차가운 쪽(달빛)에서 뜨거운 쪽(등불)으로. */
+/** 먼 쪽(파랑)에서 바로 옆(산호)으로. */
 @Composable
 private fun Gauge(r: NearbyReading, modifier: Modifier = Modifier) {
     val warmth by animateFloatAsState(r.warmth, tween(600), label = "warmth")
-    BoxWithConstraints(modifier.fillMaxWidth().height(18.dp).semantics { contentDescription = "가까운 정도 ${(r.warmth * 100).toInt()}%" }) {
-        Box(Modifier.fillMaxWidth().height(5.dp).align(Alignment.Center).clip(CircleShape)
-            .background(Brush.horizontalGradient(listOf(P.c.cool.copy(alpha = 0.55f), P.c.warn, P.c.accent, P.c.bad))))
-        val dot = 18.dp
-        Box(Modifier.offset(x = (maxWidth - dot) * warmth).size(dot).clip(CircleShape).background(if (r.heard) P.c.ink else P.c.inkSoft)
-            .border(3.dp, P.c.wall, CircleShape))
+    Column(modifier) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(28.dp).semantics { contentDescription = "가까운 정도 ${(r.warmth * 100).toInt()}%" }) {
+            Box(Modifier.fillMaxWidth().height(14.dp).align(Alignment.Center).alpha(if (r.heard) 1f else 0.45f).clip(CircleShape)
+                .background(Brush.horizontalGradient(listOf(Color(0xFFAEB8FF), Color(0xFFFFD66B), Color(0xFFFF6B5B)))))
+            val dot = 26.dp
+            if (r.heard) Box(Modifier.align(Alignment.CenterStart).offset(x = (maxWidth - dot) * warmth).size(dot).background(Color(0xFF23264A), CircleShape).padding(4.dp).background(Color.White, CircleShape))
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp).clearAndSetSemantics { }, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("멀어요", style = MaterialTheme.typography.labelMedium, color = P.c.inkSoft)
+            Text("바로 옆", style = MaterialTheme.typography.labelMedium, color = P.c.inkSoft)
+        }
     }
 }
 
-/** 탁자 아래의 설명: 무엇을 해 보면 되는지. */
+/** 펼쳐 보는 설명: 무엇을 해 보면 되는지. */
 @Composable
 internal fun NearbyDetails(peer: Peer, near: NearbyState) {
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp)) {
-        SectionTitle("가까이 찾기", Modifier)
+    Column(Modifier.fillMaxWidth().padding(bottom = 20.dp).clip(RoundedCornerShape(26.dp)).background(P.c.sheet).padding(18.dp)) {
+        Text("가까이 찾기", Modifier.padding(bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = P.c.inkSoft)
         val n = near.need
         if (n != null) {
             Words(n.title, style = MaterialTheme.typography.titleLarge, color = P.c.ink)

@@ -8,7 +8,7 @@ import io.github.jeiel85.findmywifephone.ring.Lead
 import io.github.jeiel85.findmywifephone.ring.LeadStep
 
 /*
- * 요청이 지금 어디까지 왔는지를 글로 옮기는 곳. 장면(scene/Stage.kt의 beatOf)도 같은 Outgoing에서 나온다.
+ * 요청이 지금 어디까지 왔는지를 글로 옮기는 곳. 캐릭터의 표정(Mood.kt의 moodOf)도 같은 Outgoing에서 나온다.
  */
 
 internal data class Progress(val steps: List<String>, val current: Int, val failedAt: Int?, val done: Boolean)
@@ -50,7 +50,7 @@ internal data class Say(val title: String, val detail: String? = null, val bad: 
 internal fun say(o: Outgoing, name: String): Say {
     o.sendError?.let { return Say("보내지 못했어요", errorText(it), bad = true) }
     val ring = o.kind == RequestKind.RING
-    if (!o.sent) return Say(if (ring) "벨을 울리는 중이에요" else "위치를 묻는 중이에요", "요청을 보내고 있어요")
+    if (!o.sent) return Say(if (ring) "요청을 보내는 중이에요" else "위치를 묻는 중이에요", "잠시만 기다려 주세요")
     if (o.noResponse) return if (o.uncertain) Say("전해졌는지 몰라요", "인터넷 연결을 확인하고 다시 해 주세요", bad = true)
         else Say("응답이 없어요", "${name}님 폰이 꺼져 있거나 인터넷에 연결되지 않았을 수 있어요", bad = true)
     if (ring && o.active) {
@@ -69,7 +69,7 @@ internal fun say(o: Outgoing, name: String): Say {
         RingState.BUSY -> Say("이미 울리고 있어요", "${name}님 폰이 다른 가족의 요청으로 울리는 중이에요")
         RingState.ERROR -> Say("소리를 내지 못했어요", "${name}님 폰에서 벨소리를 재생하지 못했어요", bad = true)
     }
-    if (o.result != null) return Say("위치가 도착했어요", "아래에 지도가 있어요")
+    if (o.result != null) return Say("위치가 도착했어요")
     return when (o.locate) {
         null -> if (o.uncertain) Say("전해졌는지 몰라요", "연결이 끊겼어요. 답을 기다리고 있어요") else Say("위치를 물어봤어요", "${name}님 폰의 답을 기다리고 있어요")
         LocateState.COUNTDOWN -> Say("${name}님 폰에 알림이 갔어요", "거절하지 않으면 곧 위치가 도착해요")

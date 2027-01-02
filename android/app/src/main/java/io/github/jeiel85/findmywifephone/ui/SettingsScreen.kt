@@ -2,6 +2,7 @@ package io.github.jeiel85.findmywifephone.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -78,8 +80,8 @@ import io.github.jeiel85.findmywifephone.quick.RingWidget
 import io.github.jeiel85.findmywifephone.quick.Shortcuts
 import io.github.jeiel85.findmywifephone.ring.Flash
 import io.github.jeiel85.findmywifephone.ring.RingService
-import kotlinx.coroutines.launch
 import java.util.Calendar
+import kotlinx.coroutines.launch
 
 private val LOCATION_CHOICES = listOf(
     Triple(LocationPolicy.AUTO, "알리고 10초 뒤 보내기", "그사이 거절할 수 있어요. 폰을 잃어버렸을 때도 찾을 수 있어요."),
@@ -139,7 +141,7 @@ fun SettingsScreen(onBack: () -> Unit, onPair: () -> Unit, onHistory: () -> Unit
         if (peers.isNotEmpty()) {
             Group("바로 울리기") {
                 if (RingWidget.canPin(context)) {
-                    ListRow("홈 화면에 벨 위젯 놓기", "벨을 누르면 고른 가족의 폰이 울려요",
+                    ListRow("홈 화면에 울리기 위젯 놓기", "한 번 누르면 고른 가족의 폰이 울려요",
                         Icons.Rounded.Widgets, P.c.accent, onClick = { RingWidget.pin(context) }) { Chevron() }
                 }
                 if (Shortcuts.canPin(context)) {
@@ -168,13 +170,13 @@ fun SettingsScreen(onBack: () -> Unit, onPair: () -> Unit, onHistory: () -> Unit
                 val lengths = LEAD_LENGTHS.map { it to if (it == 0) "안 함" else "${it}초" }
                 if (hasFlash) {
                     ListRow("번쩍임", "플래시가 2초마다 번쩍번쩍해요", Icons.Rounded.FlashlightOn, P.c.warn)
-                    Choices(lengths, selected = settings.leadFlashSec, modifier = Modifier.padding(start = 40.dp, bottom = 10.dp)) { sec ->
+                    Choices(lengths, selected = settings.leadFlashSec, modifier = Modifier.padding(bottom = 10.dp)) { sec ->
                         Hub.store.updateSettings { it.copy(leadFlashSec = sec) }
                     }
                 }
                 if (hasVibrator) {
                     ListRow("진동", if (lead.flashes) "계속 번쩍이면서 소리 없이 진동해요" else "소리 없이 먼저 진동해요", Icons.Rounded.Vibration, P.c.cool)
-                    Choices(lengths, selected = settings.leadVibrateSec, modifier = Modifier.padding(start = 40.dp, bottom = 10.dp)) { sec ->
+                    Choices(lengths, selected = settings.leadVibrateSec, modifier = Modifier.padding(bottom = 10.dp)) { sec ->
                         Hub.store.updateSettings { it.copy(leadVibrateSec = sec) }
                     }
                 }
@@ -188,7 +190,7 @@ fun SettingsScreen(onBack: () -> Unit, onPair: () -> Unit, onHistory: () -> Unit
             Choices(
                 RING_LENGTHS.map { it to if (it < 60) "${it}초" else "${it / 60}분" },
                 selected = settings.ringSeconds,
-                modifier = Modifier.padding(start = 40.dp, bottom = 10.dp),
+                modifier = Modifier.padding(bottom = 10.dp),
             ) { sec -> Hub.store.updateSettings { it.copy(ringSeconds = sec) } }
             ToggleRow("진동도 함께", "소리와 같이 진동해요", Icons.Rounded.Vibration, P.c.cool, settings.ringVibrate) { on ->
                 Hub.store.updateSettings { it.copy(ringVibrate = on) }
@@ -199,9 +201,9 @@ fun SettingsScreen(onBack: () -> Unit, onPair: () -> Unit, onHistory: () -> Unit
             val ringing by RingService.ui.collectAsStateWithLifecycle()
             ListRow("내 폰 울려 보기", (if (lead.flashes || lead.vibrates) "고른 순서를 ${RingService.TEST_STEP_SEC}초씩 해 보고, " else "") +
                 "실제 요청처럼 ${RingService.TEST_SEC}초 동안 울려요. 무음·방해 금지에서도 울리는지 확인해 보세요.",
-                Icons.Rounded.NotificationsActive, P.c.accent) {
-                SmallButton(if (ringing?.test == true) "울리는 중" else "울려 보기", enabled = ringing == null) { RingService.test(context) }
-            }
+                Icons.Rounded.NotificationsActive, P.c.accent)
+            PillButton(if (ringing?.test == true) "울리는 중" else "울려 보기", Modifier.fillMaxWidth().padding(bottom = 10.dp), enabled = ringing == null,
+                container = P.c.soft(P.c.accent), content = P.c.accent, height = 50.dp) { RingService.test(context) }
         }
 
         Group("가족") {
@@ -222,14 +224,13 @@ fun SettingsScreen(onBack: () -> Unit, onPair: () -> Unit, onHistory: () -> Unit
         }
 
         Group("화면") {
-            Text("벽의 밝기", style = MaterialTheme.typography.titleMedium, color = P.c.ink, modifier = Modifier.padding(top = 8.dp))
+            Text("밝기", style = MaterialTheme.typography.titleMedium, color = P.c.ink, modifier = Modifier.padding(top = 10.dp, bottom = 8.dp))
             Choices(
                 listOf(ThemeMode.SYSTEM to "시스템 따라", ThemeMode.LIGHT to "밝게", ThemeMode.DARK to "어둡게"),
                 selected = settings.theme,
-                modifier = Modifier.padding(bottom = 4.dp),
+                modifier = Modifier.padding(bottom = 10.dp),
             ) { mode -> Hub.store.updateSettings { it.copy(theme = mode) } }
         }
-        Note("첫 화면과 울림 화면은 언제나 밤의 거실이에요.")
 
         Group("업데이트") { UpdateSection(settings) }
 
@@ -304,14 +305,18 @@ fun SettingsScreen(onBack: () -> Unit, onPair: () -> Unit, onHistory: () -> Unit
 
 // ---- this phone ------------------------------------------------------------------------------
 
-/** 벽 맨 위의 이름표: 가족에게 이 폰이 어떻게 보이는지. */
+/** 맨 위의 이름표: 가족에게 이 폰이 어떻게 보이는지. */
 @Composable
 private fun ThisPhone(name: String, familyCount: Int, snoozeUntil: Long, onEdit: () -> Unit) {
     val registration by Hub.registration.collectAsStateWithLifecycle()
     val snoozed = snoozeUntil > System.currentTimeMillis()
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable(onClickLabel = "이름 바꾸기", role = Role.Button, onClick = onEdit).padding(vertical = 10.dp)) {
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(26.dp)).background(P.c.sheet).clickable(onClickLabel = "이름 바꾸기", role = Role.Button, onClick = onEdit).padding(18.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        BuddyBadge(if (snoozed) Mood.SLEEP else Mood.PEEK, P.c.soft(if (snoozed) P.c.warn else P.c.coral), 64.dp)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(name.ifBlank { "이름 없음" }, style = MaterialTheme.typography.headlineLarge, color = P.c.ink, modifier = Modifier.weight(1f, fill = false))
+            Text(name.ifBlank { "이름 없음" }, style = MaterialTheme.typography.headlineSmall, color = P.c.ink, modifier = Modifier.weight(1f, fill = false))
             Icon(Icons.Rounded.Edit, "이름 바꾸기", tint = P.c.inkSoft, modifier = Modifier.padding(start = 10.dp).size(20.dp))
         }
         Text("${Hub.deviceLabel()} · 버전 ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium, color = P.c.inkSoft)
@@ -328,7 +333,8 @@ private fun ThisPhone(name: String, familyCount: Int, snoozeUntil: Long, onEdit:
             append(if (familyCount == 0) "연결 전" else "가족 ${familyCount}명")
             append("  ·  ")
             withStyle(SpanStyle(color = link.second)) { append(link.first) }
-        }, style = MaterialTheme.typography.titleSmall, color = P.c.ink, modifier = Modifier.padding(top = 10.dp))
+        }, style = MaterialTheme.typography.labelMedium, color = P.c.inkSoft, modifier = Modifier.padding(top = 6.dp))
+        }
     }
 }
 
@@ -337,7 +343,7 @@ private fun ThisPhone(name: String, familyCount: Int, snoozeUntil: Long, onEdit:
 @Composable
 private fun Group(title: String, content: @Composable () -> Unit) {
     SectionTitle(title)
-    content()
+    Card { content() }
 }
 
 /**
@@ -387,11 +393,11 @@ private fun gapText(ms: Long): String = if (ms >= 2 * 3_600_000) "${ms / 3_600_0
 
 @Composable
 private fun WarnNote(text: String) =
-    Words(text, style = MaterialTheme.typography.labelMedium, color = P.c.warn, modifier = Modifier.padding(top = 8.dp))
+    Words(text, style = MaterialTheme.typography.labelMedium, color = P.c.warn, modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp))
 
 @Composable
 private fun Note(text: String) =
-    Words(text, style = MaterialTheme.typography.bodySmall, color = P.c.inkSoft, modifier = Modifier.padding(top = 6.dp))
+    Words(text, style = MaterialTheme.typography.bodySmall, color = P.c.inkSoft, modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp))
 
 // ---- sheets and dialogs ------------------------------------------------------------------------
 

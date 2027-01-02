@@ -1,9 +1,9 @@
 package io.github.jeiel85.findmywifephone.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -14,14 +14,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -37,65 +34,80 @@ import io.github.jeiel85.findmywifephone.core.Hub
 import io.github.jeiel85.findmywifephone.data.ThemeMode
 
 /*
- * 한 거실. 첫 화면과 울림 화면은 언제나 밤의 그 방이고(scene/), 나머지 화면은 같은 방의 벽이다.
- * '어둡게'는 달빛이 든 벽, '밝게'는 같은 창으로 해가 든 낮의 벽.
+ * 밝은 연보라 바탕에 흰 카드, 산호색 큰 단추 하나. '어둡게'는 같은 짜임의 남색이다.
+ * 색마다 하는 일이 정해져 있다: 산호는 울리기, 남색은 위치, 초록은 보내기와 좋은 소식, 노랑은 콕 찌르기와 주의.
  */
 @Immutable
 data class Palette(
     val dark: Boolean,
-    /** 벽의 밑색. 그림이 없어도 글자가 읽히는 기준이 된다. */
+    /** 바탕의 위와 아래. */
+    val wallTop: Color,
     val wall: Color,
-    /** 시트와 대화상자. */
+    /** 카드, 시트, 대화상자. */
     val sheet: Color,
+    /** 카드 안에서 한 단 들어간 자리(고르는 줄의 홈). */
+    val well: Color,
     val ink: Color,
     val inkSoft: Color,
     /** 나눔선, 꺼진 자리. */
     val faint: Color,
+    /** 글과 아이콘의 강조. */
     val accent: Color,
+    /** 색을 채운 단추. */
     val primary: Color,
     val onPrimary: Color,
+    /** 지금 걸음, 가까움. 글자가 아니라 색면에만 쓴다. */
+    val coral: Color,
     val cool: Color,
     val good: Color,
     val warn: Color,
     val bad: Color,
-)
+) {
+    /** 그 색 아이콘이 놓이는 옅은 바탕. */
+    fun soft(c: Color) = c.copy(alpha = if (dark) 0.20f else 0.13f)
+}
 
-/** 밤: 달빛 벽. 첫 화면과 울림 화면은 늘 이 색을 쓴다. */
-val Night = Palette(
-    dark = true,
-    wall = Color(0xFF0B0F19),
-    sheet = Color(0xFF1B1E2A),
-    ink = Color(0xFFFFF4E4),
-    inkSoft = Color(0xFFCFC6BA),
-    faint = Color(0x2EFFF4E4),
-    accent = Color(0xFFFFB46E),
-    primary = Color(0xFFFFF1DC),
-    onPrimary = Color(0xFF3A1C0C),
-    cool = Color(0xFFAEC2FF),
-    good = Color(0xFFFFD98A),
-    warn = Color(0xFFFFC46A),
-    bad = Color(0xFFFFA593),
-)
-
-/** 낮: 해가 든 벽. */
 private val Day = Palette(
     dark = false,
-    wall = Color(0xFFEFE6D8),
-    sheet = Color(0xFFFBF6EC),
-    ink = Color(0xFF2C1A10),
-    inkSoft = Color(0xFF665242),
-    faint = Color(0x242C1A10),
-    accent = Color(0xFF9E3B18),
-    primary = Color(0xFFBF4526),
+    wallTop = Color(0xFFE3E8FF),
+    wall = Color(0xFFF8F8FF),
+    sheet = Color(0xFFFFFFFF),
+    well = Color(0xFFEBEEFC),
+    ink = Color(0xFF1F2235),
+    inkSoft = Color(0xFF555B78),
+    faint = Color(0xFFD9DEF2),
+    accent = Color(0xFF3340A8),
+    primary = Color(0xFFD13E2E),
     onPrimary = Color(0xFFFFFFFF),
-    cool = Color(0xFF2E3F94),
-    good = Color(0xFF2C6440),
-    warn = Color(0xFF7D4B00),
-    bad = Color(0xFFAB2418),
+    coral = Color(0xFFFF6B5B),
+    cool = Color(0xFF3340A8),
+    good = Color(0xFF17754F),
+    warn = Color(0xFF935800),
+    bad = Color(0xFFC0321F),
+)
+
+/** 울림 화면은 설정과 상관없이 이 글자색을 쓴다(바탕이 늘 짙다). */
+val Dark = Palette(
+    dark = true,
+    wallTop = Color(0xFF1B1F42),
+    wall = Color(0xFF101226),
+    sheet = Color(0xFF232747),
+    well = Color(0xFF171A35),
+    ink = Color(0xFFF4F4FC),
+    inkSoft = Color(0xFFB4B9DA),
+    faint = Color(0xFF363C66),
+    accent = Color(0xFFAFB9FF),
+    primary = Color(0xFFFF7F70),
+    onPrimary = Color(0xFF35100B),
+    coral = Color(0xFFFF7A6B),
+    cool = Color(0xFFAFB9FF),
+    good = Color(0xFF62D8A8),
+    warn = Color(0xFFFFCB62),
+    bad = Color(0xFFFF9084),
 )
 
 /** 아직 [AppTheme] 밖이라는 표시. 테마를 겹쳐 쓸 때 크기를 두 번 키우지 않으려고 둔다. */
-private val Unset = Night.copy()
+private val Unset = Dark.copy()
 val LocalPalette = staticCompositionLocalOf { Unset }
 
 object P {
@@ -140,10 +152,10 @@ fun isAppDark(): Boolean {
     }
 }
 
-/** [night]: 설정과 상관없이 밤의 방으로 그린다(첫 화면, 울림 화면). */
+/** [night]: 설정과 상관없이 짙은 바탕의 글자색으로(울림 화면). */
 @Composable
 fun AppTheme(night: Boolean = false, content: @Composable () -> Unit) {
-    val p = if (night || isAppDark()) Night else Day
+    val p = if (night || isAppDark()) Dark else Day
     val scheme = (if (p.dark) darkColorScheme() else lightColorScheme()).copy(
         primary = p.accent, onPrimary = if (p.dark) p.onPrimary else Color.White, secondary = p.cool,
         background = p.wall, onBackground = p.ink, surface = p.sheet, onSurface = p.ink,
@@ -159,17 +171,7 @@ fun AppTheme(night: Boolean = false, content: @Composable () -> Unit) {
     }
 }
 
-/** 그 방의 벽 앞에 놓인 화면. 글이 놓이는 곳이라 창의 빛은 낮춰 둔다. */
+/** 화면의 바탕. */
 @Composable
-fun Wall(content: @Composable () -> Unit) {
-    val dark = P.c.dark
-    Box(Modifier.fillMaxSize().background(P.c.wall)) {
-        Image(painterResource(if (dark) R.drawable.wall_night else R.drawable.wall_day), null, Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop, alignment = Alignment.TopStart)
-        content()
-    }
-}
-
-/** 탁자 아래로 이어지는 어두운 나무색. 장면 밑에 글이 더 이어질 때의 바탕. */
-val TableShade = Color(0xFF140A06)
-val tableFade: Brush get() = Brush.verticalGradient(listOf(Color.Transparent, TableShade))
+fun Wall(content: @Composable BoxScope.() -> Unit) =
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(P.c.wallTop, P.c.wall))), content = content)

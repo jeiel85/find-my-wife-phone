@@ -35,16 +35,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.google.zxing.BarcodeFormat
@@ -53,7 +48,6 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
-import io.github.jeiel85.findmywifephone.R
 import io.github.jeiel85.findmywifephone.core.Hub
 import io.github.jeiel85.findmywifephone.core.PairEvent
 import io.github.jeiel85.findmywifephone.core.PairOffer
@@ -135,8 +129,8 @@ private fun ShowQr() {
         Framed {
             when {
                 bitmap != null -> Image(bitmap.asImageBitmap(), "연결용 QR 코드", Modifier.fillMaxSize(), filterQuality = FilterQuality.None)
-                error != null -> Text(errorText(error!!), color = Color(0xFF8E1C12), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
-                else -> CircularProgressIndicator(color = Color(0xFF8A5A34))
+                error != null -> Text(errorText(error!!), color = Color(0xFFC0321F), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
+                else -> CircularProgressIndicator(color = Color(0xFF3340A8))
             }
         }
         Spacer(Modifier.height(20.dp))
@@ -151,15 +145,11 @@ private fun ShowQr() {
     }
 }
 
-/** 벽에 건 액자. QR이 잘 읽히도록 안쪽은 언제나 흰 종이다. */
+/** QR이 잘 읽히도록 어두운 화면에서도 언제나 흰 종이다. */
 @Composable
-private fun Framed(content: @Composable BoxScope.() -> Unit) {
-    val wood = Brush.linearGradient(listOf(Color(0xFF6B3F22), Color(0xFF3B1F10), Color(0xFF5A3319)))
-    Box(Modifier.fillMaxWidth(0.86f).widthIn(max = 380.dp).aspectRatio(1f).shadow(18.dp, RoundedCornerShape(3.dp)).background(wood, RoundedCornerShape(3.dp)).padding(11.dp)) {
-        // 액자 안턱의 그늘, 그리고 종이.
-        Box(Modifier.fillMaxSize().background(Color(0xFF20110A)).padding(1.5.dp).background(Color.White).padding(26.dp), contentAlignment = Alignment.Center, content = content)
-    }
-}
+private fun Framed(content: @Composable BoxScope.() -> Unit) =
+    Box(Modifier.fillMaxWidth(0.86f).widthIn(max = 380.dp).aspectRatio(1f).clip(RoundedCornerShape(32.dp)).background(Color.White).padding(30.dp),
+        contentAlignment = Alignment.Center, content = content)
 
 @Composable
 private fun ScanPanel(state: PairUi, onScan: () -> Unit) {
@@ -179,12 +169,10 @@ private fun ScanPanel(state: PairUi, onScan: () -> Unit) {
     }
 }
 
-/** 연결된 순간의 방: 등이 켜져 있다. */
 @Composable
 private fun DoneCard(name: String, onBack: () -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(painterResource(R.drawable.room_found), null, Modifier.fillMaxWidth().aspectRatio(1.05f).clip(RoundedCornerShape(26.dp)),
-            contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -0.35f))
+        Buddy(Mood.FOUND, 150.dp, Modifier.padding(top = 12.dp), tilt = -4f)
         Text("${name}님과 연결됐어요", style = MaterialTheme.typography.headlineMedium, color = P.c.ink, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 24.dp))
         Text("이제 서로의 폰을 울리고 찾을 수 있어요.", style = MaterialTheme.typography.bodyMedium, color = P.c.inkSoft, modifier = Modifier.padding(top = 6.dp))
         PillButton("확인", Modifier.fillMaxWidth().padding(top = 24.dp), onClick = onBack)
@@ -195,6 +183,6 @@ private fun qr(text: String): Bitmap {
     val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0,
         mapOf(EncodeHintType.MARGIN to 0, EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M))
     val bmp = Bitmap.createBitmap(m.width, m.height, Bitmap.Config.ARGB_8888)
-    for (x in 0 until m.width) for (y in 0 until m.height) bmp.setPixel(x, y, if (m[x, y]) 0xFF1E120B.toInt() else 0xFFFFFFFF.toInt())
+    for (x in 0 until m.width) for (y in 0 until m.height) bmp.setPixel(x, y, if (m[x, y]) 0xFF1F2235.toInt() else 0xFFFFFFFF.toInt())
     return bmp
 }

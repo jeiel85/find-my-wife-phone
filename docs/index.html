@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>포너디 · 벨을 누르면 가족 폰이 울려요</title>
-<meta name="description" content="가족 폰이 안 보일 때 벨을 누르면 울려요. 무음이어도 울리고, 찾으면 소리 설정은 원래대로 돌아가요. 받는 사람이 10초 안에 거절할 수 있고, 누가 언제 찾았는지 모두 기록돼요.">
-<meta property="og:title" content="포너디 · 벨을 누르면 가족 폰이 울려요">
+<title>포너디 · 한 번 누르면 가족 폰이 울려요</title>
+<meta name="description" content="가족 폰이 안 보일 때 한 번 누르면 울려요. 무음이어도 울리고, 찾으면 소리 설정은 원래대로 돌아가요. 받는 사람이 10초 안에 거절할 수 있고, 누가 언제 찾았는지 모두 기록돼요.">
+<meta property="og:title" content="포너디 · 한 번 누르면 가족 폰이 울려요">
 <meta property="og:description" content="무음이어도 울리고, 찾으면 원래대로. 거절할 수 있고 모두 기록되는 가족용 폰 찾기 앱.">
 <meta property="og:image" content="https://jeiel85.github.io/find-my-wife-phone/assets/og.png">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#0B0F19">
+<meta name="theme-color" content="#E3E8FF">
 <link rel="icon" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" href="assets/ponerdi_sans.woff2" as="font" type="font/woff2" crossorigin>
@@ -31,7 +31,7 @@
   <section class="hero">
     <div>
       <h1>폰 어디?</h1>
-      <p class="lede">벨을 누르면 가족 폰이 울려요. 무음이나 진동이어도 알람 소리로 울리고, 찾으면 소리 설정은 원래대로 돌아가요.</p>
+      <p class="lede">한 번 누르면 가족 폰이 울려요. 무음이나 진동이어도 알람 소리로 울리고, 찾으면 소리 설정은 원래대로 돌아가요.</p>
       <div class="cta">
         <a class="btn" href="#install">Android 앱 받기</a>
         <a class="btn btn-plain" href="#how">어떻게 동작하나요</a>
@@ -39,25 +39,33 @@
       <p class="fine">Android 10 이상 · 무료 · 오픈소스</p>
     </div>
 
-    <div class="sides" id="sides" role="group" aria-label="벨을 눌러 보는 견본. 실제로 울리지는 않아요">
+    <div class="sides" id="sides" role="group" aria-label="눌러 보는 견본. 실제로 울리지는 않아요">
       <figure class="side">
         <figcaption>찾는 폰</figcaption>
-        <div class="view">
-          <img data-room="idle" class="on" src="assets/room/idle.webp" alt="밤의 거실. 탁자 위에 놋쇠 벨이 있고 건너편에 남색 소파와 쿠션이 있어요.">
-          <img data-room="sent" src="assets/room/sent.webp" alt="" loading="lazy">
-          <img data-room="confirm" src="assets/room/confirm.webp" alt="" loading="lazy">
-          <img data-room="ringing" src="assets/room/ringing.webp" alt="" loading="lazy">
-          <img data-room="found" src="assets/room/found.webp" alt="" loading="lazy">
-          <p class="say" aria-live="polite"><b id="sayTitle">엄마</b><span id="sayDetail">벨을 눌러 보세요</span></p>
-          <button class="bell" id="bell" type="button"><span>울리기</span></button>
+        <div class="view" id="view">
+          <p class="say" aria-live="polite"><b id="sayTitle">엄마</b><span id="sayDetail">가운데 단추를 눌러 보세요</span></p>
+          <div class="stage">
+            <i class="ripple"></i><i class="ripple"></i>
+            <div class="buddy">
+              <img data-room="idle" class="on" src="assets/buddy/peek.svg" alt="단추 뒤에서 내다보는, 눈이 큰 폰 캐릭터">
+              <img data-room="sent" src="assets/buddy/wait.svg" alt="">
+              <img data-room="confirm" src="assets/buddy/call.svg" alt="">
+              <img data-room="ringing" src="assets/buddy/ring.svg" alt="">
+              <img data-room="found" src="assets/buddy/found.svg" alt="">
+              <img data-room="sorry" src="assets/buddy/sorry.svg" alt="">
+            </div>
+            <button class="ringer" id="bell" type="button"><span>울리기</span></button>
+          </div>
         </div>
       </figure>
       <figure class="side">
         <figcaption>찾아지는 폰</figcaption>
         <div class="view den" id="den">
-          <img class="asleep on" src="assets/room/den_call.webp" alt="쿠션 밑에서 내다본 같은 거실. 탁자 위의 벨이 멀리 보여요.">
-          <img data-den="call" src="assets/room/den_call.webp" alt="">
-          <img data-den="ringing" src="assets/room/den_ringing.webp" alt="" loading="lazy">
+          <div class="buddy">
+            <img class="asleep on" src="assets/buddy/sleep.svg" alt="눈을 감고 쉬는 폰 캐릭터">
+            <img data-den="call" src="assets/buddy/call.svg" alt="">
+            <img data-den="ringing" src="assets/buddy/ring.svg" alt="">
+          </div>
           <p class="say" id="denSay" hidden><b id="denTitle"></b><span id="denDetail"></span></p>
           <div class="act" id="denAct" hidden>
             <p class="left" id="denLeft"><strong id="denCount">3</strong>초 뒤에 울려요</p>
@@ -72,17 +80,17 @@
     <h2>누르면 이렇게 돼요</h2>
     <p class="lede">누르자마자 울리지는 않아요. 상대에게는 먼저 10초 동안 거절할 기회가 있어요.</p>
     <ol class="beats">
-      <li><img src="assets/room/sent.webp" alt="탁자 위의 벨이 막 울린 모습" loading="lazy"><div><time>0초</time><h3>벨을 눌러요</h3><p>요청은 두 폰만 아는 키로 암호화돼서 가요. 같은 Wi-Fi가 아니어도 돼요.</p></div></li>
-      <li><img src="assets/room/confirm.webp" alt="쿠션 밑에서 폰 화면이 켜진 모습" loading="lazy"><div><time>10초 동안</time><h3>상대 폰 화면에 떠요</h3><p>잠금 화면 위에 누가 찾는지 뜨고, 소리보다 먼저 플래시가 번쩍이고 진동해요. 그동안 거절할 수 있어요.</p></div></li>
-      <li><img src="assets/room/ringing.webp" alt="쿠션 밑이 붉게 빛나는 모습" loading="lazy"><div><time>10초 뒤</time><h3>폰이 울려요</h3><p>알람 소리로 울려서 무음과 진동 모드에서도 들려요. 방해 금지 접근을 허용했다면 방해 금지 중에도 울려요.</p></div></li>
-      <li><img src="assets/room/found.webp" alt="거실에 등이 켜진 모습" loading="lazy"><div><time>찾으면</time><h3>원래대로 돌아가요</h3><p>‘찾았어요’를 누르면 소리가 멈추고 볼륨과 방해 금지가 울리기 전으로 돌아가요. 누르지 않아도 정한 시간(1·2·5분)이 지나면 멈춰요.</p></div></li>
+      <li class="b-wait"><div class="pic"><img src="assets/buddy/wait.svg" alt="답을 기다리는 폰 캐릭터" width="198" height="162" loading="lazy"></div><div><time>0초</time><h3>울리기를 눌러요</h3><p>요청은 두 폰만 아는 키로 암호화돼서 가요. 같은 Wi-Fi가 아니어도 돼요.</p></div></li>
+      <li class="b-call"><div class="pic"><img src="assets/buddy/call.svg" alt="놀라서 위를 보는 폰 캐릭터" width="198" height="162" loading="lazy"></div><div><time>10초 동안</time><h3>상대 폰 화면에 떠요</h3><p>잠금 화면 위에 누가 찾는지 뜨고, 소리보다 먼저 플래시가 번쩍이고 진동해요. 그동안 거절할 수 있어요.</p></div></li>
+      <li class="b-ring"><div class="pic"><img src="assets/buddy/ring.svg" alt="소리를 내며 웃는 폰 캐릭터" width="198" height="162" loading="lazy"></div><div><time>10초 뒤</time><h3>폰이 울려요</h3><p>알람 소리로 울려서 무음과 진동 모드에서도 들려요. 방해 금지 접근을 허용했다면 방해 금지 중에도 울려요.</p></div></li>
+      <li class="b-found"><div class="pic"><img src="assets/buddy/found.svg" alt="눈웃음을 짓는 폰 캐릭터" width="198" height="162" loading="lazy"></div><div><time>찾으면</time><h3>원래대로 돌아가요</h3><p>‘찾았어요’를 누르면 소리가 멈추고 볼륨과 방해 금지가 울리기 전으로 돌아가요. 누르지 않아도 정한 시간(1·2·5분)이 지나면 멈춰요.</p></div></li>
     </ol>
   </section>
 
   <section class="wrap screens">
     <h2>앱 화면</h2>
     <div class="strip">
-      <figure><img src="assets/screens/home.webp" alt="엄마 폰의 배터리와 마지막 응답 시각이 보이고, 아래에 벨이 있는 첫 화면" width="540" height="1170" loading="lazy"><figcaption>첫 화면의 벨</figcaption></figure>
+      <figure><img src="assets/screens/home.webp" alt="엄마 폰의 배터리와 마지막 응답 시각, 그 아래 둥근 울리기 단추가 있는 첫 화면" width="540" height="1170" loading="lazy"><figcaption>첫 화면</figcaption></figure>
       <figure><img src="assets/screens/ringing.webp" alt="엄마님 폰이 울리고 있어요, 아주 가까워요라고 적힌 화면" width="540" height="1170" loading="lazy"><figcaption>울리는 동안 가까워지는지 보여 줘요</figcaption></figure>
       <figure><img src="assets/screens/countdown.webp" alt="아빠님이 폰을 찾고 있어요, 7초 뒤에 크게 울려요와 거절하기 단추가 있는 화면" width="540" height="1170" loading="lazy"><figcaption>받는 쪽의 10초</figcaption></figure>
       <figure><img src="assets/screens/found-me.webp" alt="여기 있어요와 찾았어요 단추가 있는 울림 화면" width="540" height="1170" loading="lazy"><figcaption>울리는 폰</figcaption></figure>
@@ -91,7 +99,7 @@
     </div>
   </section>
 
-  <section id="control" class="cloth">
+  <section id="control" class="band">
     <div class="wrap">
       <h2>받는 사람이 정해요</h2>
       <p class="lede">가족끼리라도 몰래는 안 돼요. 내 폰이 언제 누구 때문에 울렸고 위치를 보냈는지 내가 알 수 있어요.</p>
@@ -134,7 +142,7 @@
     </div>
   </section>
 
-  <div class="day">
+  <div class="end">
     <section id="install" class="wrap">
       <h2>설치하고 연결하기</h2>
       <ol class="steps">

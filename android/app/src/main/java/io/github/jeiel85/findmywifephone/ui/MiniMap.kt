@@ -16,11 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -88,7 +86,7 @@ private object Tiles {
     }
 }
 
-private val Paper = Color(0xFFF4E9D6)
+private val Paper = Color(0xFFE9ECF8)
 private val Pin = Color(0xFFC8402A)
 
 /** 탁자에 펼친 종이 지도 한 장: 한 번 잡은 자리와 오차 범위. 밤의 방에서는 등불 색으로 가라앉힌다. */
@@ -110,7 +108,7 @@ fun MiniMap(lat: Double, lng: Double, accuracyM: Float, modifier: Modifier = Mod
         }
     }
     val dark = P.c.dark
-    Box(modifier.shadow(10.dp, RoundedCornerShape(3.dp)).background(if (dark) Color(0xFFD9C7A9) else Paper).padding(7.dp).clip(RoundedCornerShape(1.dp))) {
+    Box(modifier.clip(RoundedCornerShape(18.dp)).background(Paper)) {
         Canvas(Modifier.fillMaxSize()) {
             val tile = 150.dp.toPx()
             val ox = size.width / 2 - ((wx - cx) * tile).toFloat()
@@ -118,35 +116,37 @@ fun MiniMap(lat: Double, lng: Double, accuracyM: Float, modifier: Modifier = Mod
             // grid fallback while tiles load / offline
             for (dx in -1..1) for (dy in -1..1) {
                 val left = ox + dx * tile; val top = oy + dy * tile
-                drawRect(Color(0x33604A34), Offset(left, top), Size(tile, tile), style = Stroke(1f))
+                drawRect(Color(0x223340A8), Offset(left, top), Size(tile, tile), style = Stroke(1f))
                 tiles[(cx + dx) to (cy + dy)]?.let { img ->
                     drawImage(img, srcSize = IntSize(img.width, img.height), dstOffset = IntOffset(left.toInt(), top.toInt()),
                         dstSize = IntSize(tile.toInt() + 1, tile.toInt() + 1))
                 }
             }
-            // 종이의 색과 접힌 자국.
-            drawRect(if (dark) Color(0xFFD8BE94) else Color(0xFFFBF3E4), blendMode = BlendMode.Multiply)
-            for (x in listOf(size.width / 3, size.width * 2 / 3)) {
-                drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x2E3A2412), Color(0x22FFFFFF), Color.Transparent), x - 9.dp.toPx(), x + 9.dp.toPx()),
-                    Offset(x - 9.dp.toPx(), 0f), Size(18.dp.toPx(), size.height))
-            }
+            // 어두운 화면에서 지도만 눈부시지 않게 한 단 낮춘다.
+            if (dark) drawRect(Color(0xFFC9CDE6), blendMode = BlendMode.Multiply)
             val center = Offset(size.width / 2, size.height / 2)
             val accPx = (accuracyM / metersPerTile * tile).toFloat().coerceIn(10.dp.toPx(), size.minDimension * 0.6f)
             drawCircle(Pin.copy(alpha = 0.16f), accPx, center)
             drawCircle(Pin.copy(alpha = 0.7f), accPx, center, style = Stroke(1.5.dp.toPx()))
             drawPin(center)
         }
-        Text("© OpenStreetMap", Modifier.align(Alignment.BottomEnd).background(Color(0xCCF4E9D6), RoundedCornerShape(topStart = 6.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp), fontSize = 10.sp, lineHeight = 13.sp, color = Color(0xFF3A2A1C))
+        Text("© OpenStreetMap", Modifier.align(Alignment.BottomEnd).background(Color(0xD9FFFFFF), RoundedCornerShape(topStart = 6.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp), fontSize = 10.sp, lineHeight = 13.sp, color = Color(0xFF555B78))
     }
 }
 
-/** 지도에 꽂은 핀. */
+/** 물방울 핀. 끝이 그 자리를 가리킨다. */
 private fun DrawScope.drawPin(at: Offset) {
-    val r = 8.dp.toPx()
-    val head = at + Offset(5.dp.toPx(), -22.dp.toPx())
-    val shade = Path().apply { moveTo(at.x, at.y); lineTo(at.x + 21.dp.toPx(), at.y - 8.dp.toPx()); lineTo(at.x + 19.dp.toPx(), at.y - 3.dp.toPx()); close() }
-    drawPath(shade, Color(0x40000000))
-    drawLine(Color(0xFF6E6A66), at, head, 2.dp.toPx())
-    drawCircle(Brush.radialGradient(listOf(Color(0xFFF0806A), Pin, Color(0xFF7E1F12)), head - Offset(r * .35f, r * .4f), r * 1.5f), r, head)
+    val r = 15.dp.toPx()
+    val head = at + Offset(0f, -r * 2.1f)
+    drawOval(Color(0x33000000), at - Offset(r * 0.6f, r * 0.2f), Size(r * 1.2f, r * 0.4f))
+    val drop = Path().apply {
+        moveTo(at.x, at.y)
+        cubicTo(at.x - r * 0.3f, at.y - r * 0.75f, head.x - r, head.y + r * 0.95f, head.x - r, head.y)
+        cubicTo(head.x - r, head.y - r * 1.34f, head.x + r, head.y - r * 1.34f, head.x + r, head.y)
+        cubicTo(head.x + r, head.y + r * 0.95f, at.x + r * 0.3f, at.y - r * 0.75f, at.x, at.y); close()
+    }
+    drawPath(drop, Color.White, style = Stroke(3.dp.toPx()))
+    drawPath(drop, Pin)
+    drawCircle(Color.White, r * 0.42f, head)
 }

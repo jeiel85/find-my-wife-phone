@@ -8,7 +8,7 @@
     android:minHeight="110dp"
     android:minResizeWidth="110dp"
     android:minResizeHeight="70dp"
-    android:previewImage="@drawable/widget_bell"
+    android:previewImage="@drawable/widget_buddy"
     android:previewLayout="@layout/widget_ring_preview"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="2"

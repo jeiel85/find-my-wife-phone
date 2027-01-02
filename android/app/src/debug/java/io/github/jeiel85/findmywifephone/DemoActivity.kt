@@ -29,7 +29,6 @@ import io.github.jeiel85.findmywifephone.locate.LocateUi
 import io.github.jeiel85.findmywifephone.ring.RingService
 import io.github.jeiel85.findmywifephone.ring.LeadStep
 import io.github.jeiel85.findmywifephone.ring.RingUi
-import io.github.jeiel85.findmywifephone.scene.RoomDebug
 import io.github.jeiel85.findmywifephone.ui.AlertActivity
 import io.github.jeiel85.findmywifephone.ui.MainActivity
 
@@ -41,8 +40,7 @@ import io.github.jeiel85.findmywifephone.ui.MainActivity
  *         alert-countdown, alert-ringing, alert-vibrate, alert-test, alert-test-lead, alert-locate, alert-ask, alert-locating,
  *         history, pair, settings, battery-notes, shared-old,
  *         nudge-sent, nudge-failed, nudge-old, nudge-in, nudge-burst
- * `--ez noscene true` draws everything without the baked room, as on a phone that cannot run the shader.
- * `--es theme light|dark` picks the wall. It never talks to the relay; the demo peers have random keys and fake ids.
+ * `--es theme light|dark` picks the theme. It never talks to the relay; the demo peers have random keys and fake ids.
  */
 class DemoActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,7 +48,6 @@ class DemoActivity : Activity() {
         Hub.init(this)
         val state = intent.getStringExtra("state") ?: "idle"
         val now = System.currentTimeMillis()
-        RoomDebug.fail = intent.getBooleanExtra("noscene", false)
         val theme = when (intent.getStringExtra("theme")) { "light" -> ThemeMode.LIGHT; "dark" -> ThemeMode.DARK; else -> null }
         Hub.store.updateSettings {
             it.copy(myName = if (state == "hello") "" else it.myName.ifBlank { "지우" }, onboarded = state != "hello", theme = theme ?: it.theme)

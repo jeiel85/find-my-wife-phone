@@ -22,8 +22,8 @@ import java.time.Duration
 /**
  * 화면을 PC에서 떠 본다. 평소 시험에서는 돌지 않고, 볼 때만 부른다:
  *   :app:testGithubDebugUnitTest --tests '*ScreensTest*' -Pshots=idle,ringing,history@light
- * 이름은 DemoActivity의 상태이고 @light, @dark(벽), @big(글자 1.5배), @small(작은 폰), @wide(눕힘), @tab(태블릿), @long(끝까지 펼친 긴 화면), @hi(1080x2340), @store(스토어 그림에 통째로 들어가는 1080x1992), @bar(카메라 구멍으로 두꺼운 상태 표시줄)를 붙일 수 있다.
- * 그림은 build/shots에 남는다. 방은 그래픽카드가 없어 정지 그림으로 보인다.
+ * 이름은 DemoActivity의 상태이고 @light, @dark, @big(글자 1.5배), @huge(글자 2배), @small(작은 폰), @wide(눕힘), @tab(태블릿), @long(끝까지 펼친 긴 화면), @hi(1080x2340), @store(스토어 그림에 통째로 들어가는 1080x1992), @bar(카메라 구멍으로 두꺼운 상태 표시줄)를 붙일 수 있다.
+ * 그림은 build/shots에 남는다.
  */
 @RunWith(RobolectricTestRunner::class)
 class ScreensTest {
@@ -49,8 +49,8 @@ class ScreensTest {
                 "hi" in looks -> "w360dp-h780dp-port-xxhdpi"
                 else -> "w360dp-h780dp-port-xhdpi"
             })
-            RuntimeEnvironment.setFontScale(if ("big" in looks) 1.5f else 1f)
-            val theme = if ("light" in looks) "light" else "dark"
+            RuntimeEnvironment.setFontScale(if ("huge" in looks) 2f else if ("big" in looks) 1.5f else 1f)
+            val theme = if ("dark" in looks) "dark" else "light"
             ActivityScenario.launch<Activity>(Bench.demo(state, "theme" to theme)).use { s ->
                 if ("bar" in looks) s.onActivity { Bench.statusBar(it, 97) }
                 repeat(6) {

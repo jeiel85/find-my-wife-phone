@@ -2,9 +2,8 @@ package io.github.jeiel85.findmywifephone.ui
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,18 +28,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.jeiel85.findmywifephone.R
 import io.github.jeiel85.findmywifephone.core.Hub
 import io.github.jeiel85.findmywifephone.data.Direction
 import io.github.jeiel85.findmywifephone.data.HistoryEntry
 import io.github.jeiel85.findmywifephone.data.Kind
 
-/** 누가 언제 무엇을 했는지. 줄마다 그때의 방을 작게 걸어 둔다. */
+/** 누가 언제 무엇을 했는지. 줄마다 그때의 표정이 붙는다. */
 @Composable
 fun HistoryScreen(onBack: () -> Unit) {
     val entries by Hub.history.entries.collectAsStateWithLifecycle()
@@ -70,17 +65,15 @@ fun HistoryScreen(onBack: () -> Unit) {
 private fun HistoryRow(e: HistoryEntry) {
     val context = LocalContext.current
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+        Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(24.dp)).background(P.c.sheet)
             .then(if (e.lat != null && e.lng != null) Modifier.clickable(onClickLabel = "지도에서 보기") {
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:${e.lat},${e.lng}?q=${e.lat},${e.lng}"))) }
             } else Modifier)
-            .padding(vertical = 9.dp),
+            .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(58.dp).clip(RoundedCornerShape(15.dp))) {
-            Image(painterResource(roomOf(e)), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        }
-        Spacer(Modifier.width(15.dp))
+        BuddyBadge(faceOf(e), P.c.soft(outcomeColor(e)))
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(headline(e), style = MaterialTheme.typography.titleMedium, color = P.c.ink)
             Text(outcomeText(e), style = MaterialTheme.typography.labelMedium, color = outcomeColor(e), modifier = Modifier.padding(top = 1.dp))
@@ -89,13 +82,14 @@ private fun HistoryRow(e: HistoryEntry) {
     }
 }
 
-/** 그 일이 끝났을 때의 방: 찾았으면 등이 켜져 있고, 답이 없었으면 어둡다. */
-private fun roomOf(e: HistoryEntry): Int = when {
-    e.outcome == "found" || e.outcome == "paired" -> R.drawable.past_found
-    e.outcome == "shared" || e.outcome == "asking" -> R.drawable.past_located
-    e.outcome in setOf("ringing", "timeout", "stopped") -> R.drawable.past_rang
-    e.outcome == "snoozed" -> R.drawable.past_snoozed
-    else -> R.drawable.past_quiet
+/** 그 일이 끝났을 때의 표정. */
+private fun faceOf(e: HistoryEntry): Mood = when (e.outcome) {
+    "found", "paired", "shared" -> Mood.FOUND
+    "ringing" -> Mood.RING
+    "asking", "countdown" -> Mood.WAIT
+    "snoozed" -> Mood.SLEEP
+    "sent", "received", "timeout", "stopped" -> Mood.PEEK
+    else -> Mood.SORRY
 }
 
 private fun headline(e: HistoryEntry): String = when (e.kind) {

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 단추 뒤에서 내다보는 폰. ui/Buddy.kt의 PEEK와 같은 모양이다(위젯은 코드로 그리지 못한다). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="102dp" android:height="156dp" android:viewportWidth="204" android:viewportHeight="312">
+    <path android:fillColor="#FFFDE6D0" android:pathData="M52,0h100a52,52 0,0 1,52 52v208a52,52 0,0 1,-52 52h-100a52,52 0,0 1,-52 -52v-208a52,52 0,0 1,52 -52z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:pathData="M26,44q8,-18 30,-22" />
+    <path android:fillColor="#FF23264A" android:pathData="M83,20h30a5,5 0,0 1,5 5v0a5,5 0,0 1,-5 5h-30a5,5 0,0 1,-5 -5v-0a5,5 0,0 1,5 -5zM124.5,25a5.5,5.5 0,1 1,11 0a5.5,5.5 0,1 1,-11 0z" />
+    <path android:fillColor="#FF23264A" android:pathData="M48,46h108a30,30 0,0 1,30 30v174a30,30 0,0 1,-30 30h-108a30,30 0,0 1,-30 -30v-174a30,30 0,0 1,30 -30z" />
+    <path android:fillColor="#FFFFF3E4" android:pathData="M32,112a34,34 0,1 1,68 0a34,34 0,1 1,-68 0z" />
+    <path android:fillColor="#FF23264A" android:pathData="M58.3,125a18.7,18.7 0,1 1,37.4 0a18.7,18.7 0,1 1,-37.4 0z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M77.2,118a5.8,5.8 0,1 1,11.6 0a5.8,5.8 0,1 1,-11.6 0z" />
+    <path android:fillColor="#FFFFF3E4" android:pathData="M104,112a34,34 0,1 1,68 0a34,34 0,1 1,-68 0z" />
+    <path android:fillColor="#FF23264A" android:pathData="M130.3,125a18.7,18.7 0,1 1,37.4 0a18.7,18.7 0,1 1,-37.4 0z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M149.2,118a5.8,5.8 0,1 1,11.6 0a5.8,5.8 0,1 1,-11.6 0z" />
+    <path android:strokeColor="#FFFFF3E4" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M90,166q12,10 24,0" />
+</vector>
