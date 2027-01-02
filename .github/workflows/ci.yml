@@ -44,30 +44,15 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      # Robolectric fetches its Android jar (sdk 34, robolectric.properties) while the tests run, without
-      # retries, and one dropped connection to Maven fails the build. Fetch it first, checked and cached.
+      # Robolectric fetches its Android jar while the tests run, without retries, and one dropped
+      # connection to Maven fails the build. Fetch it first, checked and cached.
       - uses: actions/cache@v4
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('android/app/build.gradle.kts') }}
           restore-keys: robolectric-
       - name: Robolectric's Android jar
-        run: |
-          v=14-robolectric-10818077-i7; f=android-all-instrumented-$v.jar
-          d=~/.m2/repository/org/robolectric/android-all-instrumented/$v
-          [ -f "$d/$f" ] && exit 0
-          mkdir -p "$d" && cd "$d"
-          path=org/robolectric/android-all-instrumented/$v/$f
-          get() { curl -fsSL --connect-timeout 15 --speed-limit 100000 --speed-time 20 --max-time "$1" -o "$2" "$3"; }
-          for try in 1 2 3; do
-            # Maven Central, then Google's mirror of it. The checksum always comes from Central.
-            for from in https://repo1.maven.org/maven2 https://maven-central.storage-download.googleapis.com/maven2; do
-              get 240 "$f.part" "$from/$path" || continue
-              curl -fsSL --retry 5 --retry-all-errors --max-time 60 "https://repo1.maven.org/maven2/$path.sha512" | cut -c1-128 > sum || continue
-              echo "$(cat sum)  $f.part" | sha512sum -c - && mv "$f.part" "$f" && exit 0
-            done
-          done
-          exit 1
+        run: bash ../scripts/ci/robolectric-jar.sh
       - name: Unit tests and debug builds, both channels
         run: ./gradlew --console=plain testGithubDebugUnitTest testPlayDebugUnitTest assembleGithubDebug assemblePlayDebug
       - uses: actions/upload-artifact@v4

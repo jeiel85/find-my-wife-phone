@@ -61,6 +61,16 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Robolectric fetches its Android jar while the tests run, without retries, and one dropped
+      # connection to Maven fails the build. Fetch it first, checked and cached.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('android/app/build.gradle.kts') }}
+          restore-keys: robolectric-
+      - name: Robolectric's Android jar
+        run: bash scripts/ci/robolectric-jar.sh
+
       - name: 서명 키·Firebase 설정 놓기
         env:
           KEYSTORE_B64: ${{ secrets.FMWP_RELEASE_KEYSTORE_B64 }}
