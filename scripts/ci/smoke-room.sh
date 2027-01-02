@@ -31,7 +31,8 @@ alarm() { adbt 30 shell cmd media_session volume --stream 4 --get | tr -d '\r' |
 find_text() {
   local try at
   for try in $(seq 1 "$2"); do
-    adbt 60 shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    # 실패하면 앞서 적은 파일이 남아 옛 자리를 읽게 되므로 먼저 지운다.
+    adbt 60 shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" > /dev/null 2>&1
     at=$(adbt 30 shell cat /sdcard/ui.xml 2>/dev/null | tr '>' '\n' | grep -F "text=\"$1\"" | head -n 1 \
       | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
     [ -n "$at" ] && { echo "$at"; return 0; }
@@ -40,10 +41,25 @@ find_text() {
   return 1
 }
 press() { adbt 30 shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); }  # 왼쪽 위 오른쪽 아래
-tap() {
-  local at; at=$(find_text "$1" 12) || fail "'$1'이 화면에 없음"
-  # shellcheck disable=SC2086
-  press $at
+ring_started() { adbt 30 shell dumpsys activity services "$PKG" | grep -q "ServiceRecord.*RingService"; }
+# 설정 맨 아래의 '울려 보기'(줄 이름이 아니라 그 옆의 단추)를 누른다. 걸쳐 보이기만 해도 찾아지지만 거기를 누르면
+# 내비게이션 바가 받으므로, 다 올라온 것을 본 바로 그 자리를 누른다. 그사이 목록이 밀려 빗나갔으면 다시 찾는다.
+ring_test() {
+  local at
+  for _ in $(seq 1 12); do
+    at=$(find_text "울려 보기" 1)
+    if [ -z "$at" ]; then
+      adbt 30 shell input swipe 270 900 270 400 400; sleep 1
+    elif [ "${at##* }" -ge 1050 ]; then
+      adbt 30 shell input swipe 270 800 270 550 1200; sleep 1
+    else
+      # shellcheck disable=SC2086
+      press $at
+      for _ in $(seq 1 6); do ring_started && { echo "울려 보기를 누름($at)"; return 0; }; sleep 0.3; done
+      echo "눌렀으나 시작되지 않아 다시 찾음($at)"
+    fi
+  done
+  return 1
 }
 
 adbt 120 wait-for-device || fail "에뮬레이터에 닿지 않음"
@@ -82,15 +98,9 @@ done
 before=$(alarm)
 [ "$before" = 2 ] || fail "점검 준비 실패: 알람 볼륨을 낮추지 못함(지금 $before)"
 show settings
-# 맨 아래에 걸쳐 보이기만 해도 찾아지지만, 거기를 누르면 내비게이션 바가 받는다. 다 올라올 때까지 천천히 민다.
-for _ in $(seq 1 10); do
-  at=$(find_text "울려 보기" 1)
-  [ -n "$at" ] && [ "${at##* }" -lt 1050 ] && break
-  if [ -n "$at" ]; then adbt 30 shell input swipe 270 800 270 550 1200; else adbt 30 shell input swipe 270 900 270 400 400; fi
-  sleep 1
-done
 lights=$(adbt 60 shell dumpsys media.camera | grep -a -A1 "android.flash.info.available " | grep -ac "TRUE")
-tap "울려 보기"  # 줄 이름이 아니라 그 옆의 단추
+ring_started && fail "점검 준비 실패: 누르기 전에 벌써 울리는 중"
+ring_test || fail "'울려 보기'를 눌러 울림을 시작하지 못함"
 # 소리가 나기 전에 번쩍임 3초, 진동 3초(RingService.TEST_STEP_SEC). 시스템이 적는 손전등 기록으로 센다.
 if [ "$lights" -gt 0 ]; then
   flashes=0
