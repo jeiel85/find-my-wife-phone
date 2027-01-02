@@ -145,9 +145,10 @@ object Notifier {
         .build()
 
     fun ringCountdown(context: Context, ui: RingUi): Notification = alertBuilder(context)
-        .setContentTitle("${ui.peerName}님이 폰을 찾고 있어요")
-        .setContentText("${ui.secondsLeft}초 뒤에 소리가 울려요. 원치 않으면 거절하세요.")
-        .addAction(0, "거절", service(context, RingService.intent(context, RingService.ACTION_DECLINE), 11))
+        .setContentTitle(if (ui.test) "내 폰 울려 보기" else "${ui.peerName}님이 폰을 찾고 있어요")
+        .setContentText(if (ui.test) "${ui.secondsLeft}초 뒤에 소리가 울려요"
+            else "${ui.secondsLeft}초 뒤에 소리가 울려요. 원치 않으면 거절하세요.")
+        .addAction(0, if (ui.test) "멈추기" else "거절", service(context, RingService.intent(context, RingService.ACTION_DECLINE), 11))
         .build()
 
     fun ringing(context: Context, ui: RingUi): Notification = alertBuilder(context)

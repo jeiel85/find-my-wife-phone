@@ -68,6 +68,7 @@ import io.github.jeiel85.findmywifephone.core.Hub
 import io.github.jeiel85.findmywifephone.core.LocationPolicy
 import io.github.jeiel85.findmywifephone.core.PeerStatus
 import io.github.jeiel85.findmywifephone.core.Registration
+import io.github.jeiel85.findmywifephone.data.LEAD_LENGTHS
 import io.github.jeiel85.findmywifephone.data.Peer
 import io.github.jeiel85.findmywifephone.data.RING_LENGTHS
 import io.github.jeiel85.findmywifephone.data.ThemeMode
@@ -75,6 +76,7 @@ import io.github.jeiel85.findmywifephone.net.RelayResult
 import io.github.jeiel85.findmywifephone.quick.QuickTile
 import io.github.jeiel85.findmywifephone.quick.RingWidget
 import io.github.jeiel85.findmywifephone.quick.Shortcuts
+import io.github.jeiel85.findmywifephone.ring.Flash
 import io.github.jeiel85.findmywifephone.ring.RingService
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -158,7 +160,30 @@ fun SettingsScreen(onBack: () -> Unit, onPair: () -> Unit, onHistory: () -> Unit
                 if (QuickTile.canRequest()) "" else " 빠른 설정의 연필 버튼을 눌러 \u2018폰 울리기\u2019 타일을 끌어다 놓을 수도 있어요.")
         }
 
-        Group("울릴 때") {
+        val lead = RingService.leadOf(context, settings)
+        val hasFlash = remember { Flash.exists(context) }
+        val hasVibrator = remember { RingService.canVibrate(context) }
+        if (hasFlash || hasVibrator) {
+            Group("소리가 나기 전") {
+                val lengths = LEAD_LENGTHS.map { it to if (it == 0) "안 함" else "${it}초" }
+                if (hasFlash) {
+                    ListRow("번쩍임", "플래시가 2초마다 번쩍번쩍해요", Icons.Rounded.FlashlightOn, P.c.warn)
+                    Choices(lengths, selected = settings.leadFlashSec, modifier = Modifier.padding(start = 40.dp, bottom = 10.dp)) { sec ->
+                        Hub.store.updateSettings { it.copy(leadFlashSec = sec) }
+                    }
+                }
+                if (hasVibrator) {
+                    ListRow("진동", if (lead.flashes) "계속 번쩍이면서 소리 없이 진동해요" else "소리 없이 먼저 진동해요", Icons.Rounded.Vibration, P.c.cool)
+                    Choices(lengths, selected = settings.leadVibrateSec, modifier = Modifier.padding(start = 40.dp, bottom = 10.dp)) { sec ->
+                        Hub.store.updateSettings { it.copy(leadVibrateSec = sec) }
+                    }
+                }
+            }
+            Note("지금 순서는 ${leadWords(lead)}예요. " + if (lead.stretched) "거절할 시간 ${RingService.COUNTDOWN_SEC}초를 채우려고 마지막 단계를 늘렸어요."
+                else "소리가 나기 전 ${RingService.COUNTDOWN_SEC}초는 거절할 수 있게 늘 남겨 둬요.")
+        }
+
+        Group("소리가 날 때") {
             ListRow("울리는 시간", "‘찾았어요’를 누르지 않으면 이만큼 울리고 멈춰요", Icons.Rounded.Timer, P.c.accent)
             Choices(
                 RING_LENGTHS.map { it to if (it < 60) "${it}초" else "${it / 60}분" },
@@ -168,11 +193,12 @@ fun SettingsScreen(onBack: () -> Unit, onPair: () -> Unit, onHistory: () -> Unit
             ToggleRow("진동도 함께", "소리와 같이 진동해요", Icons.Rounded.Vibration, P.c.cool, settings.ringVibrate) { on ->
                 Hub.store.updateSettings { it.copy(ringVibrate = on) }
             }
-            ToggleRow("플래시 켜기", "울리는 동안 플래시를 켜 둬요. 쿠션 밑에서도 빛이 새어 나와요", Icons.Rounded.FlashlightOn, P.c.warn, settings.ringFlash) { on ->
+            ToggleRow("플래시도 함께", "울리는 동안 깜빡이지 않고 켜 둬요. 쿠션 밑에서도 빛이 새어 나와요", Icons.Rounded.FlashlightOn, P.c.warn, settings.ringFlash) { on ->
                 Hub.store.updateSettings { it.copy(ringFlash = on) }
             }
             val ringing by RingService.ui.collectAsStateWithLifecycle()
-            ListRow("내 폰 울려 보기", "실제 요청처럼 ${RingService.TEST_SEC}초 동안 울려요. 무음·방해 금지에서도 울리는지 확인해 보세요.",
+            ListRow("내 폰 울려 보기", (if (lead.flashes || lead.vibrates) "고른 순서를 ${RingService.TEST_STEP_SEC}초씩 해 보고, " else "") +
+                "실제 요청처럼 ${RingService.TEST_SEC}초 동안 울려요. 무음·방해 금지에서도 울리는지 확인해 보세요.",
                 Icons.Rounded.NotificationsActive, P.c.accent) {
                 SmallButton(if (ringing?.test == true) "울리는 중" else "울려 보기", enabled = ringing == null) { RingService.test(context) }
             }

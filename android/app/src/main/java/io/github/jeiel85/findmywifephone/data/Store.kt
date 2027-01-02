@@ -42,6 +42,9 @@ data class Settings(
     val ringVibrate: Boolean = true,
     /** Camera flash on while ringing — helps when the phone is under a cushion in the dark. */
     val ringFlash: Boolean = true,
+    /** Before the sound: seconds the flash blinks, then seconds the phone vibrates; 0 = without that step (ring/Lead). */
+    val leadFlashSec: Int = LEAD_DEFAULT,
+    val leadVibrateSec: Int = LEAD_DEFAULT,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     /** GitHub build: check GitHub Releases twice a day and install signed updates. Unused on Play. */
     val autoUpdate: Boolean = true,
@@ -73,6 +76,9 @@ enum class ThemeMode(val wire: String) {
 
 /** Allowed ring lengths; anything else read from disk falls back to the default. */
 val RING_LENGTHS = listOf(60, 120, 300)
+/** The same for each step before the sound (0 = 안 함). */
+val LEAD_LENGTHS = listOf(0, 5, 10, 20)
+private const val LEAD_DEFAULT = 5
 
 /** Everything the app persists. Secrets go through the Keystore; plain prefs hold the rest. */
 class Store(context: Context) {
@@ -165,6 +171,9 @@ class Store(context: Context) {
         ringSeconds = prefs.getInt("ringSec", 120).takeIf { it in RING_LENGTHS } ?: 120,
         ringVibrate = prefs.getBoolean("ringVibrate", true),
         ringFlash = prefs.getBoolean("ringFlash", true),
+        // New in 1.1.0. Who had switched the flash or the vibration off does not get it back as a new step.
+        leadFlashSec = leadSeconds("leadFlash", was = "ringFlash"),
+        leadVibrateSec = leadSeconds("leadVibrate", was = "ringVibrate"),
         theme = ThemeMode.of(prefs.getString("theme", null)),
         autoUpdate = prefs.getBoolean("autoUpdate", true),
         // Play 0.3.4–0.3.5 kept this switch under the GitHub build's key; a GitHub install's
@@ -173,6 +182,10 @@ class Store(context: Context) {
         batteryWarn = prefs.getBoolean("batteryWarn", true),
         batteryLocation = prefs.getBoolean("batteryLocation", true),
     )
+
+    private fun leadSeconds(key: String, was: String): Int =
+        if (prefs.contains(key)) prefs.getInt(key, LEAD_DEFAULT).takeIf { it in LEAD_LENGTHS } ?: LEAD_DEFAULT
+        else if (prefs.getBoolean(was, true)) LEAD_DEFAULT else 0
 
     @Synchronized
     fun updateSettings(change: (Settings) -> Settings): Settings {
@@ -185,6 +198,8 @@ class Store(context: Context) {
             .putInt("ringSec", next.ringSeconds)
             .putBoolean("ringVibrate", next.ringVibrate)
             .putBoolean("ringFlash", next.ringFlash)
+            .putInt("leadFlash", next.leadFlashSec)
+            .putInt("leadVibrate", next.leadVibrateSec)
             .putString("theme", next.theme.wire)
             .putBoolean("autoUpdate", next.autoUpdate)
             .putBoolean("updateNotice", next.updateNotice)

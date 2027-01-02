@@ -28,7 +28,7 @@ CI가 `python scripts/check-declarations.py`로 아래 세 가지가 바뀌었�
 여전히 맞는지 Play Console과 대조하고(필요하면 선언을 고치고), `python scripts/check-declarations.py --update`로 지문을 새로 기록합니다.
 
 ```text
-fingerprint permissions: a6e1e40163e64b00
+fingerprint permissions: 3c9eee93dea37529
 fingerprint services: 3fca7b923464c14d
 fingerprint disclosure: b2998a10e92a3e7e
 ```

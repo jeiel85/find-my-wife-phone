@@ -11,6 +11,7 @@ import android.media.RingtoneManager
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -24,6 +25,7 @@ import io.github.jeiel85.findmywifephone.core.Hub
 import io.github.jeiel85.findmywifephone.core.Msg
 import io.github.jeiel85.findmywifephone.core.RingState
 import io.github.jeiel85.findmywifephone.data.Direction
+import io.github.jeiel85.findmywifephone.data.Settings
 import io.github.jeiel85.findmywifephone.nearby.BeaconAdvertiser
 import io.github.jeiel85.findmywifephone.ui.Notifier
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,12 +33,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** What the alert screen shows while a ring request is in progress. */
-data class RingUi(val reqId: String, val peerName: String, val ringing: Boolean, val secondsLeft: Int, val test: Boolean = false)
+data class RingUi(
+    val reqId: String, val peerName: String, val ringing: Boolean, val secondsLeft: Int, val test: Boolean = false,
+    /** Before the sound: what the phone does meanwhile, and how long that takes altogether ([Lead]). */
+    val step: LeadStep = LeadStep.QUIET, val leadSec: Int = RingService.COUNTDOWN_SEC,
+)
 
 /**
- * Receiver side of "찾아줘": [COUNTDOWN_SEC] seconds in which the owner can decline, then the
- * phone rings on the alarm stream for the length chosen in settings or until "찾았어요".
- * [test] rings for [TEST_SEC] seconds without a countdown or a requester (설정 → 내 폰 울려 보기).
+ * Receiver side of "찾아줘": at least [COUNTDOWN_SEC] seconds without sound in which the owner can
+ * decline, while the flash blinks and then the phone vibrates as chosen in settings ([Lead]); then it
+ * rings on the alarm stream for the chosen length or until "찾았어요".
+ * [test] goes through the same steps without a requester, [TEST_STEP_SEC] seconds each and [TEST_SEC]
+ * of sound (설정 → 내 폰 울려 보기).
  */
 class RingService : Service() {
 
@@ -47,7 +55,9 @@ class RingService : Service() {
     private var fallbackTone: Ringtone? = null
     private var maxVolume = 0
     private var ticks = 0
+    private var lead = Lead(0, 0, COUNTDOWN_SEC)
     private var flash: Flash? = null
+    private var awake: PowerManager.WakeLock? = null
     private var beacon: BeaconAdvertiser? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -95,7 +105,8 @@ class RingService : Service() {
             return
         }
         peerId = from
-        val ui = RingUi(reqId, name, ringing = false, secondsLeft = COUNTDOWN_SEC)
+        lead = leadOf(this, Hub.store.settings.value)
+        val ui = RingUi(reqId, name, ringing = false, secondsLeft = lead.total, step = lead.step(lead.total), leadSec = lead.total)
         _ui.value = ui
         val notification = Notifier.ringCountdown(this, ui)
         try {
@@ -112,16 +123,33 @@ class RingService : Service() {
         }
         Hub.reply(from, Msg.RingUpdate(reqId, RingState.COUNTDOWN, Hub.myStatus()))
         Hub.history.update(reqId, Direction.IN, RingState.COUNTDOWN.wire)
+        startCountdown(ui)
+    }
+
+    private fun startCountdown(ui: RingUi) {
+        // Nothing plays yet, so nothing else keeps the phone awake once the screen goes dark again.
+        awake = runCatching {
+            getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ponerdi:lead")
+                .apply { acquire((lead.total + 10) * 1000L) }
+        }.onFailure { Log.w(TAG, "no wake lock; the sound may come late", it) }.getOrNull()
+        if (lead.flashes) flash = Flash(this).also { it.blink() }
+        if (ui.step == LeadStep.VIBRATE) vibrate(LEAD_BUZZ)
         main.postDelayed(::countdownTick, 1000)
     }
 
     private fun beginTest() {
         if (_ui.value != null) return
         peerId = ""
-        val ui = RingUi(TEST_REQ, "", ringing = true, secondsLeft = TEST_SEC, test = true)
+        // The chosen steps in short, then the sound.
+        lead = leadOf(this, Hub.store.settings.value).let { real ->
+            Lead(if (real.flashes) TEST_STEP_SEC else 0, if (real.vibrates) TEST_STEP_SEC else 0, least = 0)
+        }
+        val silent = lead.total > 0
+        val ui = RingUi(TEST_REQ, "", ringing = !silent, secondsLeft = if (silent) lead.total else TEST_SEC, test = true,
+            step = lead.step(lead.total), leadSec = lead.total)
         _ui.value = ui
         try {
-            ServiceCompat.startForeground(this, Notifier.ID_RING, Notifier.ringing(this, ui),
+            ServiceCompat.startForeground(this, Notifier.ID_RING, if (silent) Notifier.ringCountdown(this, ui) else Notifier.ringing(this, ui),
                 if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
         } catch (e: Exception) {
             Log.e(TAG, "cannot start foreground for test", e)
@@ -129,8 +157,7 @@ class RingService : Service() {
             stopSelf()
             return
         }
-        _ui.value = ui.copy(ringing = false)
-        startRinging()
+        if (silent) startCountdown(ui) else startRinging()
     }
 
     /** The Bluetooth stack refused the beacon after it started: say so, so the requester's gauge stops waiting. */
@@ -147,7 +174,9 @@ class RingService : Service() {
         if (left <= 0) {
             startRinging()
         } else {
-            _ui.value = ui.copy(secondsLeft = left)
+            val step = lead.step(left)
+            if (step == LeadStep.VIBRATE && ui.step != step) vibrate(LEAD_BUZZ)
+            _ui.value = ui.copy(secondsLeft = left, step = step)
             Notifier.update(this, Notifier.ID_RING, Notifier.ringCountdown(this, _ui.value!!))
             main.postDelayed(::countdownTick, 1000)
         }
@@ -156,13 +185,16 @@ class RingService : Service() {
     private fun startRinging() {
         val ui = _ui.value ?: return
         val settings = Hub.store.settings.value
-        _ui.value = ui.copy(ringing = true, secondsLeft = if (ui.test) TEST_SEC else settings.ringSeconds)
+        _ui.value = ui.copy(ringing = true, secondsLeft = if (ui.test) TEST_SEC else settings.ringSeconds, step = LeadStep.QUIET)
         maxVolume = SoundState.raise(this)
         SoundState.setAlarmVolume(this, (maxVolume * 0.6f).toInt().coerceAtLeast(1))
         player = playOwnSound()
         if (player == null && !playFallbackTone()) return soundFailed()
-        if (settings.ringVibrate) vibrate()
-        if (settings.ringFlash) flash = Flash(this).also { it.start() }
+        // From here on only what was chosen to go with the sound goes on.
+        if (settings.ringVibrate) vibrate(RING_BUZZ) else vibrator(this)?.cancel()
+        if (settings.ringFlash) (flash ?: Flash(this).also { flash = it }).hold()
+        else { flash?.stop(); flash = null }
+        letSleep()
         if (!ui.test) {
             // Lets the requester's phone show how close this one is (nearby gauge).
             beaconState = Hub.store.peer(peerId)?.let { p ->
@@ -262,13 +294,14 @@ class RingService : Service() {
         finish(RingState.ERROR)
     }
 
-    /** VibratorManager exists from Android 12; on 10–11 merely referencing it throws NoClassDefFoundError. */
-    private fun vibrator(): Vibrator? =
-        if (Build.VERSION.SDK_INT >= 31) VibratorS.default(this) else getSystemService(Vibrator::class.java)
+    private fun letSleep() {
+        awake?.runCatching { if (isHeld) release() }
+        awake = null
+    }
 
-    private fun vibrate() {
-        val v = vibrator() ?: return
-        val effect = VibrationEffect.createWaveform(longArrayOf(0, 600, 400), 0)
+    private fun vibrate(pattern: LongArray) {
+        val v = vibrator(this) ?: return
+        val effect = VibrationEffect.createWaveform(pattern, 0)
         if (Build.VERSION.SDK_INT >= 33) {
             v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
         } else {
@@ -284,9 +317,10 @@ class RingService : Service() {
         player = null
         fallbackTone?.runCatching { stop() }
         fallbackTone = null
-        vibrator()?.cancel()
+        vibrator(this)?.cancel()
         flash?.stop()
         flash = null
+        letSleep()
         beacon?.stop()
         beacon = null
         beaconState = null
@@ -315,6 +349,12 @@ class RingService : Service() {
         private const val TAG = "RingService"
         const val COUNTDOWN_SEC = 10
         const val TEST_SEC = 5
+        /** In the test, each step before the sound. */
+        const val TEST_STEP_SEC = 3
+        /** With the sound: one long buzz after another. */
+        private val RING_BUZZ = longArrayOf(0, 600, 400)
+        /** Before it: two short ones and a rest, like the flash. */
+        private val LEAD_BUZZ = longArrayOf(0, 300, 150, 300, 1_250)
         /** How long the system sound gets to start (it may play through a remote player) before we call it silent. */
         private const val FALLBACK_CHECK_MS = 1500L
         private const val TEST_REQ = "local-test"
@@ -325,6 +365,19 @@ class RingService : Service() {
         private const val EXTRA_REQ = "req"
         private const val EXTRA_PEER = "peer"
         private const val EXTRA_NAME = "name"
+
+        /** VibratorManager exists from Android 12; on 10–11 merely referencing it throws NoClassDefFoundError. */
+        private fun vibrator(context: Context): Vibrator? =
+            if (Build.VERSION.SDK_INT >= 31) VibratorS.default(context) else context.getSystemService(Vibrator::class.java)
+
+        fun canVibrate(context: Context) = vibrator(context)?.hasVibrator() == true
+
+        /** The steps before the sound on this phone: what it has no light or motor for is left out. */
+        fun leadOf(context: Context, s: Settings) = Lead(
+            flash = if (Flash.exists(context)) s.leadFlashSec else 0,
+            vibrate = if (canVibrate(context)) s.leadVibrateSec else 0,
+            least = COUNTDOWN_SEC,
+        )
 
         private val _ui = MutableStateFlow<RingUi?>(null)
         val ui: StateFlow<RingUi?> = _ui.asStateFlow()

@@ -5,9 +5,14 @@ import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.click
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.os.Looper
+import android.os.VibratorManager
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.semantics.SemanticsActions
@@ -24,6 +29,8 @@ import io.github.jeiel85.findmywifephone.core.RingState
 import io.github.jeiel85.findmywifephone.data.Direction
 import io.github.jeiel85.findmywifephone.data.HistoryEntry
 import io.github.jeiel85.findmywifephone.data.Kind
+import io.github.jeiel85.findmywifephone.data.Settings
+import io.github.jeiel85.findmywifephone.data.Store
 import io.github.jeiel85.findmywifephone.locate.LocateService
 import io.github.jeiel85.findmywifephone.ring.RingService
 import io.github.jeiel85.findmywifephone.scene.RoomDebug
@@ -46,7 +53,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
+import org.robolectric.shadows.ShadowCameraCharacteristics
+import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowMediaPlayer
+import org.robolectric.shadows.ShadowPowerManager
 import java.time.Duration
 
 /**
@@ -113,6 +123,147 @@ class AlertScreenTest {
         }
         assertEquals(RingState.FOUND.wire, outcome("r2"))
         assertEquals("소리 크기를 돌려놓는다", 2, audio.getStreamVolume(AudioManager.STREAM_ALARM))
+    }
+
+    // ---- 소리가 나기 전: 번쩍임 → 진동 ----
+
+    /** 플래시가 있는 폰. 켜지고 꺼질 때마다 그때가 소리 앞인지 뒤인지 적는다. */
+    private inner class Torch {
+        val lit = mutableListOf<String>()
+        private val cameras = Bench.app.getSystemService(CameraManager::class.java)
+        val on get() = shadowOf(cameras).getTorchMode("0")
+        init {
+            shadowOf(Bench.app.packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_FLASH, true)
+            shadowOf(cameras).addCamera("0", ShadowCameraCharacteristics.newCameraCharacteristics().also { shadowOf(it).set(CameraCharacteristics.FLASH_INFO_AVAILABLE, true) })
+            cameras.registerTorchCallback(object : CameraManager.TorchCallback() {
+                override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+                    synchronized(lit) { lit += (if (RingService.ui.value?.ringing == true) "울림" else "예고") + if (enabled) " 켜짐" else " 꺼짐" }
+                }
+            }, null)
+        }
+        private fun looper() = ShadowLooper.getAllLoopers().lastOrNull { it.thread.name == "flash" && it.thread.isAlive }
+        fun pass(ms: Long) { repeat((ms / 50).toInt()) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); looper()?.let { shadowOf(it).idle() } }; compose.waitForIdle() }
+        fun settle() { looper()?.thread?.join(3_000) }
+    }
+
+    private val buzz get() = shadowOf(Bench.app.getSystemService(VibratorManager::class.java).defaultVibrator)
+    private fun choose(flash: Int, vibrate: Int, withFlash: Boolean = true, withVibrate: Boolean = true) =
+        Hub.store.updateSettings { it.copy(leadFlashSec = flash, leadVibrateSec = vibrate, ringFlash = withFlash, ringVibrate = withVibrate) }
+
+    @Test fun itBlinksThenVibratesAndOnlyThenRings() {
+        val torch = Torch()
+        incoming("f1")
+        ActivityScenario.launch(AlertActivity::class.java).use {
+            compose.onNodeWithText("소리 없이 번쩍이고 있어요").assertIsDisplayed()
+            torch.pass(4_500)
+            assertTrue("먼저 번쩍인다: ${torch.lit}", torch.lit.count { it == "예고 켜짐" } >= 4)
+            assertFalse("아직 진동하지 않는다", buzz.isVibrating)
+            torch.pass(1_000)
+            compose.onNodeWithText("소리 없이 진동하고 있어요").assertIsDisplayed()
+            assertTrue("그다음 진동한다", buzz.isVibrating)
+            val before = torch.lit.size
+            torch.pass(4_000)
+            assertTrue("진동하는 동안에도 번쩍인다", torch.lit.size > before)
+            assertFalse(RingService.ui.value!!.ringing)
+            assertEquals("아직 소리를 올리지 않았다", 2, audio.getStreamVolume(AudioManager.STREAM_ALARM))
+            torch.pass(1_000)
+            assertTrue("기본값은 전처럼 10초 뒤에 울린다", RingService.ui.value!!.ringing)
+            assertTrue("울리면 켜 둔다", torch.on)
+            assertTrue(buzz.isVibrating)
+            val n = torch.lit.size
+            torch.pass(5_000)
+            assertEquals("울리는 동안은 깜빡이지 않는다", n, torch.lit.size)
+            compose.onNodeWithText("찾았어요").performClick()
+            compose.waitForIdle()
+            torch.settle()
+            assertFalse("찾으면 꺼진다", torch.on)
+            assertFalse(buzz.isVibrating)
+        }
+    }
+
+    @Test fun decliningStopsTheLightAndTheVibrationAtOnce() {
+        val torch = Torch()
+        incoming("f2")
+        ActivityScenario.launch(AlertActivity::class.java).use {
+            torch.pass(6_100)
+            assertTrue(torch.lit.isNotEmpty() && buzz.isVibrating)
+            compose.onNodeWithText("거절하기").performClick()
+            compose.waitForIdle()
+            torch.settle()
+            assertFalse(torch.on)
+            assertFalse(buzz.isVibrating)
+        }
+        assertEquals(RingState.DECLINED.wire, outcome("f2"))
+        assertEquals("폰을 깨워 두지 않는다", false, ShadowPowerManager.getLatestWakeLock()?.isHeld ?: false)
+    }
+
+    @Test fun bothStepsSwitchedOffIsTheOldSilentCountdown() {
+        val torch = Torch()
+        choose(flash = 0, vibrate = 0)
+        incoming("f3")
+        ActivityScenario.launch(AlertActivity::class.java).use {
+            torch.pass(9_500)
+            compose.onNodeWithText("소리 없이 번쩍이고 있어요").assertDoesNotExist()
+            compose.onNodeWithText("소리 없이 진동하고 있어요").assertDoesNotExist()
+            assertTrue("${torch.lit}", torch.lit.isEmpty())
+            assertFalse(buzz.isVibrating)
+            torch.pass(1_000)
+            assertTrue(RingService.ui.value!!.ringing)
+            assertTrue("소리와 함께 켜는 것은 따로 고른다", torch.on && buzz.isVibrating)
+        }
+    }
+
+    /** 소리 앞의 단계와, 소리와 함께 하는 것은 서로 다른 설정이다. */
+    @Test fun theStepsEndWithTheSoundWhenTheyWereNotChosenForIt() {
+        val torch = Torch()
+        choose(flash = 20, vibrate = 20, withFlash = false, withVibrate = false)
+        incoming("f4")
+        ActivityScenario.launch(AlertActivity::class.java).use {
+            assertEquals(40, RingService.ui.value!!.secondsLeft)
+            torch.pass(39_000)
+            assertFalse(RingService.ui.value!!.ringing)
+            assertTrue(buzz.isVibrating)
+            assertTrue("긴 단계 내내 폰이 잠들지 않는다", ShadowPowerManager.getLatestWakeLock().isHeld)
+            torch.pass(1_500)
+            assertTrue(RingService.ui.value!!.ringing)
+            torch.settle()
+            assertFalse(torch.on)
+            assertFalse(buzz.isVibrating)
+            assertFalse("소리가 나면 놓는다", ShadowPowerManager.getLatestWakeLock().isHeld)
+        }
+    }
+
+    /** 설정의 ‘내 폰 울려 보기’도 고른 순서를 그대로 거친다. 고른 단계가 없으면 바로 울린다. */
+    @Test fun tryingItOutGoesThroughTheChosenSteps() {
+        fun tryOut() { service = Robolectric.buildService(RingService::class.java, Intent(Bench.app, RingService::class.java).setAction(RingService.ACTION_TEST)).create().startCommand(0, 1) }
+        val torch = Torch()
+        tryOut()
+        ActivityScenario.launch(AlertActivity::class.java).use {
+            compose.onNodeWithText("먼저 번쩍여요").assertIsDisplayed()
+            torch.pass(3_100)
+            compose.onNodeWithText("먼저 진동해요").assertIsDisplayed()
+            assertTrue(buzz.isVibrating)
+            torch.pass(3_000)
+            compose.onNodeWithText("이렇게 울려요").assertIsDisplayed()
+            torch.pass(5_500)
+            assertNull("저절로 끝난다", RingService.ui.value)
+            torch.settle()
+            assertFalse(torch.on)
+        }
+        choose(flash = 0, vibrate = 0)
+        tryOut()
+        assertTrue(RingService.ui.value!!.ringing)
+    }
+
+    /** 1.0.0에서 플래시나 진동을 꺼 둔 사람에게, 업데이트가 그것을 새 단계로 되살리지 않는다. */
+    @Test fun whoHadSwitchedThemOffDoesNotGetThemBack() {
+        fun after(vararg old: Pair<String, Boolean>): Settings {
+            Bench.app.getSharedPreferences("fmwp", Context.MODE_PRIVATE).edit().clear().apply { old.forEach { (k, v) -> putBoolean(k, v) } }.commit()
+            return Store(Bench.app).settings.value
+        }
+        after().let { assertEquals(5 to 5, it.leadFlashSec to it.leadVibrateSec) }
+        after("ringFlash" to false).let { assertEquals(0 to 5, it.leadFlashSec to it.leadVibrateSec) }
+        after("ringVibrate" to false).let { assertEquals(5 to 0, it.leadFlashSec to it.leadVibrateSec) }
     }
 
     @Test fun theButtonIsThereOnTheVeryFirstFrame() {
